@@ -96,6 +96,13 @@ function FixedRow({ f, draftApi, payMethods, vKey, fixedRateChanges, onDelete })
         금액은 예산 화면 카드의 ✎(연필) 아이콘을 눌러 "이 달부터" 방식으로 수정하세요
       </div>
       <div className="mr-line">
+        <label>구분</label>
+        <select className="mr-sub" value={draftApi.get(f, 'itemType') ?? 'expense'} onChange={(e) => draftApi.update(f.id, 'itemType', e.target.value)}>
+          <option value="expense">일반 지출</option>
+          <option value="savings">저축·투자</option>
+        </select>
+      </div>
+      <div className="mr-line">
         <label>결제수단</label>
         <select className="mr-sub" value={draftApi.get(f, 'payMethod') ?? ''} onChange={(e) => draftApi.update(f.id, 'payMethod', e.target.value)}>
           <option value="">선택 안 함</option>
@@ -357,14 +364,14 @@ export default function SettingsSheet() {
       </div>
 
       <div className="settings-group">
-        <h4>고정지출 (매달 반복, 한도 없음)</h4>
+        <h4>매달 반복 항목 (일반 지출 · 저축)</h4>
         <div>
           {sortedFixed.map((f) => (
             <FixedRow key={f.id} f={f} draftApi={fixedDraft} payMethods={payMethods} vKey={vKey} fixedRateChanges={fixedRateChanges} onDelete={handleDeleteFixed} />
           ))}
         </div>
         <button className="add-row-btn" onClick={addFixedExpense}>
-          + 고정지출 추가
+          + 반복 항목 추가
         </button>
       </div>
 

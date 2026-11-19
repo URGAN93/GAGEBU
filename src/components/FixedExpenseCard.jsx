@@ -24,6 +24,11 @@ export default function FixedExpenseCard({ f, vKey, active }) {
       <div className="env-top">
         <div className="env-name">
           {f.name}
+          {f.itemType === 'savings' && (
+            <span style={{ marginLeft: 6, padding: '1px 6px', borderRadius: 10, background: 'rgba(62,122,85,.13)', color: 'var(--ok)', fontSize: 10.5, fontWeight: 800 }}>
+              저축
+            </span>
+          )}
           {idx ? (
             <span
               style={{
@@ -59,6 +64,10 @@ export default function FixedExpenseCard({ f, vKey, active }) {
               ✎
             </button>
           </span>
+        </div>
+        <div className="env-sub-row">
+          <span>구분</span>
+          <span>{f.itemType === 'savings' ? '저축·투자' : '일반 지출'}</span>
         </div>
         <div className="env-sub-row">
           <span>결제수단</span>

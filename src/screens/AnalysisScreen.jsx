@@ -15,6 +15,7 @@ import {
   monthlyAmountForMonth,
   irregularContributions,
   monthlyIncomeSummary,
+  isSavingsFixed,
 } from '../lib/calc.js'
 import { statusColor } from '../lib/theme.js'
 import TxRow from '../components/TxRow.jsx'
@@ -124,7 +125,8 @@ export default function AnalysisScreen({ ledgerOnly = false }) {
     if (currentView !== 'expense') setCurrentCatFilter('')
   }, [currentView])
 
-  const fixedTotal = activeFixed.reduce((s, f) => s + fixedAmountForMonth(fixedRateChanges, f, vKey), 0) + envelopeFixed.reduce((s, f) => s + f.amount, 0)
+  const expenseFixed = activeFixed.filter((f) => !isSavingsFixed(f))
+  const fixedTotal = expenseFixed.reduce((s, f) => s + fixedAmountForMonth(fixedRateChanges, f, vKey), 0) + envelopeFixed.reduce((s, f) => s + f.amount, 0)
   const envelopeIds = new Set(irregularEnvelopes.map((e) => e.id))
   const { householdIncome: income } = monthlyIncomeSummary({ monthTx, irregularEnvelopes, envelopeBonusCredits }, vKey)
   const settled = monthTx.filter((t) => t.type === 'settlement' && !envelopeIds.has(t.categoryId)).reduce((s, t) => s + t.amount, 0)
@@ -145,7 +147,7 @@ export default function AnalysisScreen({ ledgerOnly = false }) {
   } else if (currentView === 'expense' || currentView === 'all' || currentView === 'settlement') {
     filteredTx = filteredTx.filter((t) => t.type !== 'irregular' && !(t.type === 'settlement' && envelopeIds.has(t.categoryId)))
   }
-  const fixedRows = !currentCatFilter && (currentView === 'expense' || currentView === 'all') ? [...activeFixed, ...envelopeFixed] : []
+  const fixedRows = !currentCatFilter && (currentView === 'expense' || currentView === 'all') ? [...expenseFixed, ...envelopeFixed] : []
   const sorted = sortTx(filteredTx, currentSort)
   const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE))
   const clampedTxPage = Math.min(Math.max(txPage, 0), totalPages - 1)
@@ -181,7 +183,7 @@ export default function AnalysisScreen({ ledgerOnly = false }) {
     .forEach((t) => {
       payTotals[t.payMethod] = (payTotals[t.payMethod] || 0) + t.amount
     })
-  activeFixed.filter(fixedPayFilter).forEach((f) => {
+  expenseFixed.filter(fixedPayFilter).forEach((f) => {
     if (f.payMethod) payTotals[f.payMethod] = (payTotals[f.payMethod] || 0) + fixedAmountForMonth(fixedRateChanges, f, vKey)
   })
   const payEntries = Object.entries(payTotals).sort((a, b) => b[1] - a[1])
@@ -213,7 +215,7 @@ export default function AnalysisScreen({ ledgerOnly = false }) {
     catSummary = { isEnvelope: true, effectiveSpentThisMonth, thisMonthRate, balance }
   }
 
-  const fixedPayRows = selectedPayFilter ? fixedExpenses.filter((f) => f.payMethod === selectedPayFilter).filter(fixedPayFilter) : []
+  const fixedPayRows = selectedPayFilter ? fixedExpenses.filter((f) => !isSavingsFixed(f) && f.payMethod === selectedPayFilter).filter(fixedPayFilter) : []
   const payFiltered = selectedPayFilter
     ? sortTx(
         monthTx.filter((t) => t.type !== 'transfer' && t.payMethod === selectedPayFilter).filter(payTxFilter),

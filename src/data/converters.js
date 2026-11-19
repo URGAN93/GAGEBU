@@ -210,6 +210,7 @@ export function rowToFixed(r) {
     installmentStartMonth: r.installment_start_month || null,
     startMonth: r.start_month || null,
     endMonth: r.end_month || null,
+    itemType: r.item_type || 'expense',
   }
 }
 
@@ -225,6 +226,7 @@ export function fixedToRow(f, idx, household) {
     installment_start_month: f.installmentStartMonth || null,
     start_month: f.startMonth || null,
     end_month: f.endMonth || null,
+    item_type: f.itemType || 'expense',
   }
   if (household) row.household_id = household.id
   return row

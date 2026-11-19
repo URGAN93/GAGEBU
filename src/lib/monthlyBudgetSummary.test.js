@@ -13,6 +13,17 @@ const state = {
 }
 
 describe('예산 없는 생활 지출', () => {
+  it('저축·투자 반복 항목은 소비 지출에서 제외한다', () => {
+    const result = monthlyBudgetSummary({
+      ...state,
+      fixedExpenses: [
+        { id: 'rent', amount: 400000, itemType: 'expense' },
+        { id: 'saving', amount: 500000, itemType: 'savings' },
+      ],
+    }, '2026-09')
+    expect(result.fixedTotal).toBe(400000)
+  })
+
   it.each([
     [600000, 1380000],
     [1000000, 1380000],

@@ -86,6 +86,10 @@ export function activeFixedExpenses(fixedExpenses, viewKey) {
   })
 }
 
+export function isSavingsFixed(fixed) {
+  return fixed?.itemType === 'savings'
+}
+
 export function isFixedActiveNow(f) {
   const vKey = nowMonthKey()
   if (f.startMonth && vKey < f.startMonth) return false
@@ -151,7 +155,9 @@ export function monthlyBudgetSummary({ transactions, livingCategories, irregular
   const totalSpent = rawSpent - totalSettled
   const unbudgetedSpent = unbudgetedRaw - unbudgetedSettled
   const totalBudget = livingCategories.reduce((total, c) => total + budgetAmountForMonth(livingBudgetChanges, c, vKey), 0)
-  const fixedTotal = activeFixedExpenses(fixedExpenses, vKey).reduce((total, f) => total + fixedAmountForMonth(fixedRateChanges, f, vKey), 0)
+  const fixedTotal = activeFixedExpenses(fixedExpenses, vKey)
+    .filter((f) => !isSavingsFixed(f))
+    .reduce((total, f) => total + fixedAmountForMonth(fixedRateChanges, f, vKey), 0)
     + envelopeFixed.reduce((total, f) => total + f.amount, 0)
   return { totalSpent, totalBudget, totalSettled, rawSpent, fixedTotal, unbudgetedRaw, unbudgetedSettled, unbudgetedSpent,
     monthlyTotal: totalSpent + unbudgetedSpent + fixedTotal,
@@ -224,18 +230,20 @@ export function monthlyClosingSummary({
   const reservedTotal = settlementReserve + ownerAllowanceReserve
 
   const belongsToOwnerFixed = (f) => !f.payMethod || (isOwnerView ? myPayMethodNames.has(f.payMethod) : !myPayMethodNames.has(f.payMethod))
-  const ownerCardFixed = currentFixed.filter((f) => isDeferredCardPayMethod(f.payMethod) && belongsToOwnerFixed(f))
+  const ownerCardFixed = currentFixed.filter((f) => !isSavingsFixed(f) && isDeferredCardPayMethod(f.payMethod) && belongsToOwnerFixed(f))
   const cardChargeTotal = sumAmount(ownerCardTx)
     + ownerCardFixed.reduce((sum, f) => sum + fixedAmountForMonth(fixedRateChanges, f, currentMonth), 0)
   const cardTopUp = Math.max(0, cardChargeTotal - reservedTotal)
 
   const spouseUsage = sumAmount(monthTx.filter((t) =>
     (t.type === 'living' || t.type === 'irregular') && t.payMethod && t.userId && t.userId !== ownerId))
-    + currentFixed.filter((f) => f.payMethod && !belongsToOwnerFixed(f))
+    + currentFixed.filter((f) => !isSavingsFixed(f) && f.payMethod && !belongsToOwnerFixed(f))
       .reduce((sum, f) => sum + fixedAmountForMonth(fixedRateChanges, f, currentMonth), 0)
 
   const nextMonth = addMonths(currentMonth, 1)
-  const nextImmediateFixed = nextFixed.filter((f) => belongsToOwnerFixed(f) && !isDeferredCardPayMethod(f.payMethod))
+  const nextImmediateFixed = nextFixed.filter((f) => !isSavingsFixed(f) && belongsToOwnerFixed(f) && !isDeferredCardPayMethod(f.payMethod))
+    .reduce((sum, f) => sum + fixedAmountForMonth(fixedRateChanges, f, nextMonth), 0)
+  const nextSavings = nextFixed.filter(isSavingsFixed)
     .reduce((sum, f) => sum + fixedAmountForMonth(fixedRateChanges, f, nextMonth), 0)
   const nextAllowanceRows = nextEnvelopeFixed.filter((f) => f.name?.includes('용돈'))
   const nextSpouseAllowance = nextAllowanceRows
@@ -245,9 +253,9 @@ export function monthlyClosingSummary({
     .filter((f) => !f.name?.startsWith('배우자 ·'))
     .reduce((sum, f) => sum + f.amount, 0)
   const nextAllowance = nextOwnerAllowance + nextSpouseAllowance
-  const nextEventFund = nextEnvelopeFixed.filter((f) => f.name?.includes('경조사')).reduce((sum, f) => sum + f.amount, 0)
-  const nextLivingPrepTotal = spouseUsage + nextImmediateFixed + nextAllowance + nextEventFund
-  const salaryReserveTotal = cardTopUp + nextLivingPrepTotal
+  const cardPrepTotal = cardTopUp + spouseUsage
+  const nextLivingPrepTotal = nextImmediateFixed + nextAllowance + nextSavings
+  const salaryReserveTotal = cardPrepTotal + nextLivingPrepTotal
   const closingPreparedTotal = reservedTotal + salaryReserveTotal
 
   return {
@@ -258,10 +266,11 @@ export function monthlyClosingSummary({
     reservedTotal,
     spouseUsage,
     nextImmediateFixed,
+    nextSavings,
     nextOwnerAllowance,
     nextSpouseAllowance,
     nextAllowance,
-    nextEventFund,
+    cardPrepTotal,
     nextLivingPrepTotal,
     salaryReserveTotal,
     closingPreparedTotal,

@@ -448,7 +448,7 @@ export const useAppStore = create((set, get) => ({
     // startMonth를 지금 보고 있는 달로 고정해서, 새로 추가한 고정지출이 과거 달에까지 소급 적용되지 않게 한다
     // (기존 행은 startMonth가 없어서 하위호환으로 계속 처음부터 적용된 것으로 취급됨).
     set((s) => ({
-      fixedExpenses: [...s.fixedExpenses, { id: 'fixed_' + Date.now().toString(36), name: '새 항목', amount: 0, startMonth: monthKey(s.viewDate) }],
+      fixedExpenses: [...s.fixedExpenses, { id: 'fixed_' + Date.now().toString(36), name: '새 항목', amount: 0, startMonth: monthKey(s.viewDate), itemType: 'expense' }],
     }))
   },
   addPayMethod() {

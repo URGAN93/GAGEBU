@@ -248,6 +248,7 @@ describe('monthlyClosingSummary', () => {
       nextEnvelopeFixed: [
         { name: '나 · 개인 용돈', amount: 300000 },
         { name: '배우자 · 개인 용돈', amount: 250000 },
+        // 더 이상 마감 준비금에 포함하지 않는다.
         { name: '공동 · 경조사', amount: 200000 },
       ],
     }, '2026-09')
@@ -263,11 +264,31 @@ describe('monthlyClosingSummary', () => {
       nextOwnerAllowance: 300000,
       nextSpouseAllowance: 250000,
       nextAllowance: 550000,
-      nextEventFund: 200000,
-      nextLivingPrepTotal: 1350000,
-      salaryReserveTotal: 1570000,
-      closingPreparedTotal: 1800000,
+      cardPrepTotal: 420000,
+      nextLivingPrepTotal: 950000,
+      salaryReserveTotal: 1370000,
+      closingPreparedTotal: 1600000,
       isOwnerView: true,
+    })
+  })
+
+  it('정기 저축은 소비 지출이 아니라 다음 월급 준비금에만 포함한다', () => {
+    const result = monthlyClosingSummary({
+      monthTx: [],
+      householdMembers: [{ userId: 'owner', role: 'owner' }],
+      myUserId: 'owner',
+      myPayMethods: [{ name: '현금' }, { name: '계좌이체' }],
+      nextFixed: [
+        { id: 'rent', amount: 400000, payMethod: '현금', itemType: 'expense' },
+        { id: 'saving', amount: 500000, payMethod: '계좌이체', itemType: 'savings' },
+      ],
+    }, '2026-11')
+
+    expect(result).toMatchObject({
+      nextImmediateFixed: 400000,
+      nextSavings: 500000,
+      nextLivingPrepTotal: 900000,
+      salaryReserveTotal: 900000,
     })
   })
 

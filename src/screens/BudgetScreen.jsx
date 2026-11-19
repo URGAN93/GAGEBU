@@ -24,9 +24,15 @@ export default function BudgetScreen() {
   // "활성"은 지금 보고 있는 달(vKey) 기준 — 오늘 날짜 기준으로 하면 Passbook 합계(vKey 기준)랑
   // 어긋나고, 카드 안 할부 회차 표시(역시 vKey 기준)와도 안 맞아버린다.
   const activeFixedIds = useMemo(() => new Set(activeFixedExpenses(fixedExpenses, vKey).map((f) => f.id)), [fixedExpenses, vKey])
+  const expenseFixed = useMemo(() => sortedByActive(fixedExpenses.filter((f) => f.itemType !== 'savings'), activeFixedIds), [fixedExpenses, activeFixedIds])
+  const savingsFixed = useMemo(() => sortedByActive(fixedExpenses.filter((f) => f.itemType === 'savings'), activeFixedIds), [fixedExpenses, activeFixedIds])
   const fixedTotal = useMemo(
-    () => fixedExpenses.filter((f) => activeFixedIds.has(f.id)).reduce((s, f) => s + fixedAmountForMonth(fixedRateChanges, f, vKey), 0),
-    [fixedExpenses, activeFixedIds, fixedRateChanges, vKey],
+    () => expenseFixed.filter((f) => activeFixedIds.has(f.id)).reduce((s, f) => s + fixedAmountForMonth(fixedRateChanges, f, vKey), 0),
+    [expenseFixed, activeFixedIds, fixedRateChanges, vKey],
+  )
+  const savingsTotal = useMemo(
+    () => savingsFixed.filter((f) => activeFixedIds.has(f.id)).reduce((s, f) => s + fixedAmountForMonth(fixedRateChanges, f, vKey), 0),
+    [savingsFixed, activeFixedIds, fixedRateChanges, vKey],
   )
   // 개인 누적 카테고리를 공동 카테고리보다 먼저 보여준다. 같은 scope 안에서는
   // 사용자가 설정한 기존 순서를 유지한다.
@@ -34,14 +40,6 @@ export default function BudgetScreen() {
     () => [...irregularEnvelopes].sort((a, b) => (a.scope === 'personal' ? 0 : 1) - (b.scope === 'personal' ? 0 : 1)),
     [irregularEnvelopes],
   )
-  const sortedFixed = useMemo(() => {
-    return [...fixedExpenses].sort((a, b) => {
-      const aActive = activeFixedIds.has(a.id)
-      const bActive = activeFixedIds.has(b.id)
-      return aActive === bActive ? 0 : aActive ? -1 : 1
-    })
-  }, [fixedExpenses, activeFixedIds])
-
   return (
     <div className="col-budget">
       <Passbook />
@@ -63,17 +61,17 @@ export default function BudgetScreen() {
       </SectionToggle>
 
       <SectionToggle title="고정지출" defaultCollapsed>
-        {sortedFixed.length || envelopeFixed.length ? (
+        {expenseFixed.length || envelopeFixed.length ? (
           <>
             <div className="envelopes">
-              {sortedFixed.map((f) => (
+              {expenseFixed.map((f) => (
                 <FixedExpenseCard key={f.id} f={f} vKey={vKey} active={activeFixedIds.has(f.id)} />
               ))}
             </div>
             {envelopeFixed.map((f) => <FixedTxRow key={f.id} f={f} vKey={vKey} />)}
             <p className="monthly-summary-note">누적 카테고리의 월 충전액과 자동으로 연결돼요. 금액은 해당 누적 카테고리에서 수정해주세요.</p>
             <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 4px 0 4px', fontSize: 12.5, color: 'var(--ink-soft)', opacity: 0.7 }}>
-              <span>이번 달 {activeFixedIds.size + envelopeFixed.length}건</span>
+              <span>이번 달 {expenseFixed.filter((f) => activeFixedIds.has(f.id)).length + envelopeFixed.length}건</span>
               <span style={{ fontWeight: 700, opacity: 1 }}>{allocationsError ? '공동 합계 확인 필요' : `합계 ${fmt(fixedTotal + envelopeFixed.reduce((s, f) => s + f.amount, 0))}원`}</span>
             </div>
           </>
@@ -81,6 +79,31 @@ export default function BudgetScreen() {
           <div className="tx-empty">등록된 고정지출이 없어요.</div>
         )}
       </SectionToggle>
+
+      <SectionToggle title="저축·투자" defaultCollapsed>
+        {savingsFixed.length ? (
+          <>
+            <div className="envelopes">
+              {savingsFixed.map((f) => (
+                <FixedExpenseCard key={f.id} f={f} vKey={vKey} active={activeFixedIds.has(f.id)} />
+              ))}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 4px 0', fontSize: 12.5, color: 'var(--ink-soft)' }}>
+              <span>이번 달 {savingsFixed.filter((f) => activeFixedIds.has(f.id)).length}건</span>
+              <strong style={{ color: 'var(--ok)' }}>합계 {fmt(savingsTotal)}원</strong>
+            </div>
+            <p className="monthly-summary-note">소비 지출에는 포함하지 않고 월급 준비금에만 반영해요.</p>
+          </>
+        ) : <div className="tx-empty">등록된 정기 저축이 없어요.</div>}
+      </SectionToggle>
     </div>
   )
+}
+
+function sortedByActive(items, activeIds) {
+  return [...items].sort((a, b) => {
+    const aActive = activeIds.has(a.id)
+    const bActive = activeIds.has(b.id)
+    return aActive === bActive ? 0 : aActive ? -1 : 1
+  })
 }

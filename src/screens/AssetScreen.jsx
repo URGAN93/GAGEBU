@@ -5,6 +5,11 @@ import PinPad from '../components/PinPad.jsx'
 import AssetEntrySheet from '../components/AssetEntrySheet.jsx'
 
 const ASSET_PIN = '0618'
+const TREND_PERIODS = [
+  { months: 3, label: '3개월' },
+  { months: 6, label: '6개월' },
+  { months: 12, label: '1년' },
+]
 
 export default function AssetScreen() {
   const assetCategories = useAppStore((s) => s.assetCategories)
@@ -16,6 +21,7 @@ export default function AssetScreen() {
   const [unlocked, setUnlocked] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
   const [entryCategoryId, setEntryCategoryId] = useState(null)
+  const [trendMonths, setTrendMonths] = useState(3)
 
   // 이 탭은 항상 마운트된 채로 CSS로만 숨겨지므로, 다른 탭으로 나가는 순간 다시 잠가서
   // 다음에 자산 탭에 돌아왔을 때 매번 PIN을 다시 물어보게 한다.
@@ -42,19 +48,19 @@ export default function AssetScreen() {
     .sort((a, b) => (b.createdAt || b.month || '').localeCompare(a.createdAt || a.month || '')) : []
 
   const nowKey = monthKey(new Date())
-  // 최근 6개월(이번 달 포함) 월별 순증감 = 그 달에 기록된 entries 합계
+  // 선택 기간(이번 달 포함)의 월별 순증감 = 그 달에 기록된 entries 합계
   const monthlyDelta = useMemo(() => {
     const keys = []
-    for (let i = 5; i >= 0; i--) keys.push(addMonths(nowKey, -i))
+    for (let i = trendMonths - 1; i >= 0; i--) keys.push(addMonths(nowKey, -i))
     const map = Object.fromEntries(keys.map((k) => [k, 0]))
     assetEntries.forEach((e) => {
       if (map[e.month] !== undefined) map[e.month] += e.amount
     })
     return keys.map((k) => ({ month: k, amount: map[k] }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assetEntries, nowKey])
+  }, [assetEntries, nowKey, trendMonths])
 
-  const avg6 = monthlyDelta.reduce((s, m) => s + m.amount, 0) / 6
+  const periodAverage = monthlyDelta.reduce((s, m) => s + m.amount, 0) / trendMonths
   const thisMonthDelta = monthlyDelta[monthlyDelta.length - 1]?.amount || 0
   const maxAbs = Math.max(1, ...monthlyDelta.map((m) => Math.abs(m.amount)))
 
@@ -92,13 +98,28 @@ export default function AssetScreen() {
         </div>
 
         <div className="asset-trend">
-          <div className="asset-trend-title">자산 변화 추이</div>
+          <div className="asset-trend-head">
+            <div className="asset-trend-title">자산 변화 추이</div>
+            <div className="asset-trend-periods" aria-label="자산 변화 조회 기간">
+              {TREND_PERIODS.map((period) => (
+                <button
+                  key={period.months}
+                  type="button"
+                  className={trendMonths === period.months ? 'active' : ''}
+                  aria-pressed={trendMonths === period.months}
+                  onClick={() => setTrendMonths(period.months)}
+                >
+                  {period.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="asset-trend-stats">
             <div className="asset-trend-stat">
-              최근 6개월 평균 변동
-              <b style={{ color: avg6 >= 0 ? 'var(--ok)' : 'var(--over)' }}>
-                {avg6 >= 0 ? '+' : ''}
-                {fmt(avg6)}원
+              최근 {trendMonths === 12 ? '1년' : `${trendMonths}개월`} 월평균
+              <b style={{ color: periodAverage >= 0 ? 'var(--ok)' : 'var(--over)' }}>
+                {periodAverage >= 0 ? '+' : ''}
+                {fmt(periodAverage)}원
               </b>
             </div>
             <div className="asset-trend-stat">
