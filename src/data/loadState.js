@@ -212,7 +212,7 @@ export async function loadState(household, myUserId, members) {
       await sb.from('income_categories').insert(
         DEFAULT_STATE.incomeCategories.map((c, i) => {
           const cat = userSuffix ? { ...c, id: c.id + userSuffix } : c
-          return incomeCatToRow(cat, i, myUserId)
+          return incomeCatToRow(cat, i, myUserId, household)
         }),
       )
       const { data: seeded } = await sb.from('income_categories').select('*').order('sort_order')

@@ -11,7 +11,6 @@ import {
   irregularToRow,
   fixedToRow,
   payToRow,
-  incomeCatToRow,
   notifSettingsToRow,
   assetEntryToRow,
 } from '../data/converters.js'
@@ -534,7 +533,7 @@ export const useAppStore = create((set, get) => ({
     })
   },
 
-  // 설정 시트 "저장하기" — 5개 테이블을 한 번에 upsert. drafts는 SettingsSheet가 들고 있던 미저장 편집값.
+  // drafts는 SettingsSheet가 들고 있던 미저장 편집값.
   async saveSettings(drafts) {
     const s = get()
     const livingCategories = s.livingCategories.map((c) => ({ ...c, ...drafts.living[c.id] }))
@@ -547,11 +546,11 @@ export const useAppStore = create((set, get) => ({
     const { error: e2 } = await sb.from('irregular_envelopes').upsert(irregularEnvelopes.map((e, i) => irregularToRow(e, i, s.household)))
     const { error: e3 } = await sb.from('fixed_expenses').upsert(fixedExpenses.map((f, i) => fixedToRow(f, i, s.household)))
     const { error: e4 } = await sb.from('pay_methods').upsert(payMethods.map((p, i) => payToRow(p, i)))
-    let e5 = null
-    if (incomeCategories.length) {
-      const { error } = await sb.from('income_categories').upsert(incomeCategories.map((c, i) => incomeCatToRow(c, i, s.myUserId)))
-      e5 = error
-    }
+    // 수입 카테고리는 이미 저장된 항목만 편집한다. 기존 소유자와 가구 식별자는 유지한다.
+    const incomeResults = await Promise.all(incomeCategories
+      .filter((c) => drafts.income[c.id])
+      .map((c) => sb.from('income_categories').update({ name: c.name, subcats: c.subcats }).eq('id', c.id)))
+    const e5 = incomeResults.find((result) => result.error)?.error
     if (e1 || e2 || e3 || e4 || e5) {
       get().showToast('저장 실패, 다시 시도해주세요')
       console.error(e1, e2, e3, e4, e5)

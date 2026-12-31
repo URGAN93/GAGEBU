@@ -316,6 +316,7 @@ export default function SettingsSheet() {
       const installmentCount = d.installmentCount != null ? (parseInt(d.installmentCount, 10) > 1 ? parseInt(d.installmentCount, 10) : null) : f.installmentCount
       fixed[f.id] = {
         name: d.name?.trim() || f.name,
+        itemType: d.itemType ?? f.itemType,
         payMethod: d.payMethod != null ? d.payMethod || null : f.payMethod,
         installmentCount,
         installmentStartMonth: installmentCount ? d.installmentStartMonth || f.installmentStartMonth || nowMonthKey() : null,

@@ -102,8 +102,10 @@ export function rowToIncomeCat(r) {
   return { id: r.id, name: r.name, color: r.color, subcats: r.subcats || [] }
 }
 
-export function incomeCatToRow(c, idx, myUserId) {
-  return { id: c.id, name: c.name, color: c.color, subcats: c.subcats || [], sort_order: idx, user_id: myUserId }
+export function incomeCatToRow(c, idx, myUserId, household) {
+  const row = { id: c.id, name: c.name, color: c.color, subcats: c.subcats || [], sort_order: idx, user_id: myUserId }
+  if (household) row.household_id = household.id
+  return row
 }
 
 export function rowToBonusCredit(r) {
