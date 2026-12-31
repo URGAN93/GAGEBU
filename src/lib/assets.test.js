@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { assetChangesByMonth, assetLedger } from './assets.js'
+import { assetChangesByMonth, assetLedger, pensionValuationHistory, pensionValuationRange } from './assets.js'
 import { assetEntryToRow, rowToAssetEntry } from '../data/converters.js'
 
 it('시작 잔액 등록 월에도 이후 평가금액 변동만 추이에 더한다', () => {
@@ -48,4 +48,33 @@ it('시작 잔액 이전에 추가한 기록을 현재 잔액이나 추이에 �
   ])
   expect(entries.reduce((sum, entry) => sum + entry.changeAmount, 0)).toBe(10000000)
   expect(assetChangesByMonth(entries, '2026-12', 2).map((entry) => entry.amount)).toEqual([0, 0])
+})
+
+it('연금 그래프는 시작 잔액과 실제 평가금액을 날짜순으로 표시하며 납입만 한 날은 제외한다', () => {
+  const entries = [
+    { id: 'late-deposit', date: '2027-01-05', amount: 300000, kind: 'deposit' },
+    { id: 'close', date: '2026-12-31', amount: 10100000, kind: 'valuation', changeAmount: -200000 },
+    { id: 'deposit', date: '2026-12-19', amount: 300000, kind: 'deposit' },
+    { id: 'open', date: '2026-12-01', amount: 10000000, isOpeningBalance: true },
+    { id: 'old-value', date: '2026-11-30', amount: 9700000, kind: 'valuation' },
+  ]
+  expect(pensionValuationHistory(entries)).toEqual([
+    { id: 'open', date: '2026-12-01', amount: 10000000, isOpeningBalance: true },
+    { id: 'close', date: '2026-12-31', amount: 10100000, isOpeningBalance: false },
+  ])
+})
+
+it('최근 평가일부터 3개월을 계산하고 짧은 달은 말일에 맞춘다', () => {
+  const points = [
+    { date: '2027-01-30' },
+    { date: '2027-02-28' },
+    { date: '2027-03-05' },
+    { date: '2027-05-31' },
+  ]
+  expect(pensionValuationRange(points, 3)).toEqual({
+    from: '2027-02-28', to: '2027-05-31', points: points.slice(1),
+  })
+  expect(pensionValuationRange(points, 0)).toEqual({
+    from: '2027-01-30', to: '2027-05-31', points,
+  })
 })

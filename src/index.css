@@ -110,9 +110,11 @@
   .asset-detail-layer{ position:fixed; inset:0; z-index:28; display:flex; align-items:flex-end; justify-content:center; }
   .asset-detail-backdrop{ position:absolute; inset:0; border:0; background:rgba(19,42,51,.48); animation:assetFadeIn .2s ease; }
   .asset-detail-sheet{ position:relative; width:min(480px,100%); height:min(82dvh,760px); display:flex; flex-direction:column; background:var(--paper); border-radius:22px 22px 0 0; padding:12px 20px calc(18px + env(safe-area-inset-bottom,0)); box-shadow:0 -10px 30px rgba(19,42,51,.2); animation:assetSlideUp .28s cubic-bezier(.32,.72,0,1); }
+  .asset-detail-handle{ flex:0 0 40px; display:grid; place-items:center; margin:-10px -4px 0; border:0; border-radius:8px; background:transparent; cursor:ns-resize; touch-action:none; }
+  .asset-detail-handle::before{ content:""; width:36px; height:4px; border-radius:4px; background:var(--line); }
+  .asset-detail-handle:focus-visible{ outline:2px solid var(--ink-soft); outline-offset:-3px; }
   .asset-detail-header{ display:flex; align-items:center; gap:12px; padding:4px 0 18px; border-bottom:1px solid var(--line); }
-  .asset-detail-back{ position:absolute; top:20px; left:20px; border:0; padding:4px 0; background:none; color:var(--ink-soft); font:600 13px 'Pretendard',sans-serif; cursor:pointer; }
-  .asset-detail-header .env-icon{ margin-left:auto; width:12px; height:12px; border-radius:50%; }
+  .asset-detail-header .env-icon{ width:12px; height:12px; border-radius:50%; }
   .asset-detail-header h2{ margin:0; font-size:19px; }
   .asset-detail-total{ margin-top:4px; font:700 19px 'IBM Plex Mono',monospace; }
   .asset-detail-list{ flex:1; min-height:0; overflow-y:auto; padding:18px 0; }
@@ -127,6 +129,17 @@
   .asset-detail-entry strong.negative{ color:var(--over); }
   .asset-detail-empty{ padding:48px 12px; text-align:center; color:var(--ink-soft); opacity:.65; font-size:13px; line-height:1.8; }
   .asset-detail-add{ flex-shrink:0; width:100%; padding:15px; border:0; border-radius:12px; background:var(--ink); color:var(--paper); font:700 15px 'Pretendard',sans-serif; cursor:pointer; }
+  .pension-valuation{ margin:0 0 16px; padding:13px; border:1px solid var(--line); border-radius:13px; background:rgba(255,255,255,.72); }
+  .pension-valuation-head{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; }
+  .pension-valuation h3{ margin:0; color:var(--ink); font-size:13px; }
+  .pension-valuation-summary{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .pension-valuation-summary time{ display:block; color:var(--ink-soft); font-size:11px; }
+  .pension-valuation-summary strong{ display:block; margin-top:3px; font:700 17px 'IBM Plex Mono',monospace; }
+  .pension-valuation-nav{ display:flex; gap:5px; }
+  .pension-valuation-nav button{ width:34px; height:34px; padding:0; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); font-size:15px; cursor:pointer; }
+  .pension-valuation-nav button:disabled{ opacity:.4; cursor:default; }
+  .pension-valuation-chart{ display:block; width:100%; height:158px; margin-top:8px; touch-action:pan-y; cursor:crosshair; }
+  .pension-valuation p{ margin:4px 0 0; color:var(--ink-soft); font-size:11px; line-height:1.5; }
   @keyframes assetFadeIn{ from{opacity:0} to{opacity:1} }
   @keyframes assetSlideUp{ from{transform:translateY(24px);opacity:.7} to{transform:translateY(0);opacity:1} }
   .asset-trend{ margin-top:22px; padding-top:18px; border-top:1px solid var(--line); }

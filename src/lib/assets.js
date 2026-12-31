@@ -16,17 +16,44 @@ function entryOrder(entry) {
   return entry.kind === 'valuation' ? 2 : 1
 }
 
+function compareAssetEntries(a, b) {
+  return assetEntryDate(a).localeCompare(assetEntryDate(b))
+    || entryOrder(a) - entryOrder(b)
+    || (a.createdAt || '').localeCompare(b.createdAt || '')
+    || a.id.localeCompare(b.id)
+}
+
+export function pensionValuationHistory(entries) {
+  const opening = entries.find((entry) => entry.isOpeningBalance)
+  const openingDate = opening && assetEntryDate(opening)
+  return entries.filter((entry) => entry.isOpeningBalance
+    || (entry.kind === 'valuation' && (!openingDate || assetEntryDate(entry) >= openingDate)))
+    .sort(compareAssetEntries)
+    .map((entry) => ({
+      id: entry.id, date: assetEntryDate(entry), amount: entry.amount, isOpeningBalance: !!entry.isOpeningBalance,
+    }))
+}
+
+export function pensionValuationRange(points, months) {
+  const from = points[0]?.date
+  const to = points.at(-1)?.date
+  if (!months || !to) return { from, to, points }
+
+  const startMonth = addMonths(to.slice(0, 7), -months)
+  const [year, month] = startMonth.split('-').map(Number)
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  const day = Math.min(Number(to.slice(8)), lastDay)
+  const cutoff = `${startMonth}-${String(day).padStart(2, '0')}`
+  const visibleFrom = cutoff > from ? cutoff : from
+  return { from: visibleFrom, to, points: points.filter((point) => point.date >= visibleFrom) }
+}
+
 // 평가 기록에는 당시 잔액을 보관한다. 나중에 과거 입금을 추가해도 평가 잔액은 유지되고 조정액만 바뀐다.
 export function assetLedger(entries) {
   const balances = new Map()
   const openingDates = new Map(entries.filter((entry) => entry.isOpeningBalance)
     .map((entry) => [entry.categoryId, assetEntryDate(entry)]))
-  return [...entries].sort((a, b) =>
-    assetEntryDate(a).localeCompare(assetEntryDate(b))
-    || entryOrder(a) - entryOrder(b)
-    || (a.createdAt || '').localeCompare(b.createdAt || '')
-    || a.id.localeCompare(b.id)
-  ).map((entry) => {
+  return [...entries].sort(compareAssetEntries).map((entry) => {
     const balance = balances.get(entry.categoryId) || 0
     const changeAmount = entry.kind === 'valuation' || entry.isOpeningBalance ? entry.amount - balance : entry.amount
     balances.set(entry.categoryId, balance + changeAmount)

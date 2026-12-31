@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '../store/useAppStore.js'
 import { fmt, nowMonthKey } from '../lib/calc.js'
-import { assetChangesByMonth, assetEntryDate, assetLedger, isPensionAssetCategory } from '../lib/assets.js'
+import { assetChangesByMonth, assetEntryDate, assetLedger, isPensionAssetCategory, pensionValuationHistory } from '../lib/assets.js'
 import PinPad from '../components/PinPad.jsx'
 import AssetEntrySheet from '../components/AssetEntrySheet.jsx'
+import PensionValuationChart from '../components/PensionValuationChart.jsx'
 
 const ASSET_PIN = '0618'
 const TREND_PERIODS = [
@@ -23,6 +24,39 @@ export default function AssetScreen() {
   const [pinOpen, setPinOpen] = useState(false)
   const [entryCategoryId, setEntryCategoryId] = useState(null)
   const [trendMonths, setTrendMonths] = useState(3)
+  const [dragOffset, setDragOffset] = useState(0)
+  const detailDrag = useRef(null)
+  const suppressHandleClick = useRef(false)
+
+  function closeAssetDetail() {
+    detailDrag.current = null
+    setDragOffset(0)
+    setSelectedCategoryId(null)
+  }
+
+  function startDetailDrag(event) {
+    if (!event.isPrimary || event.button !== 0) return
+    detailDrag.current = { pointerId: event.pointerId, startY: event.clientY }
+    suppressHandleClick.current = false
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  function moveDetailDrag(event) {
+    const drag = detailDrag.current
+    if (drag?.pointerId !== event.pointerId) return
+    const delta = event.clientY - drag.startY
+    if (Math.abs(delta) >= 8) suppressHandleClick.current = true
+    setDragOffset(Math.max(0, delta))
+  }
+
+  function endDetailDrag(event) {
+    const drag = detailDrag.current
+    if (drag?.pointerId !== event.pointerId) return
+    detailDrag.current = null
+    const delta = event.clientY - drag.startY
+    if (event.type === 'pointerup' && delta >= 64) closeAssetDetail()
+    else setDragOffset(0)
+  }
 
   // 이 탭은 항상 마운트된 채로 CSS로만 숨겨지므로, 다른 탭으로 나가는 순간 다시 잠가서
   // 다음에 자산 탭에 돌아왔을 때 매번 PIN을 다시 물어보게 한다.
@@ -163,11 +197,13 @@ export default function AssetScreen() {
       )}
       {selectedCategory && (
         <div className="asset-detail-layer">
-          <button className="asset-detail-backdrop" aria-label="닫기" onClick={() => setSelectedCategoryId(null)} />
-          <section className="asset-detail-sheet" role="dialog" aria-modal="true" aria-label={`${selectedCategory.name} 내역`}>
-            <div className="sheet-handle" />
+          <button className="asset-detail-backdrop" aria-label="닫기" onClick={closeAssetDetail} />
+          <section className="asset-detail-sheet" role="dialog" aria-modal="true" aria-label={`${selectedCategory.name} 내역`}
+            style={{ translate: dragOffset ? `0 ${dragOffset}px` : undefined }}>
+            <button type="button" className="asset-detail-handle" aria-label="자산 상세 닫기"
+              onPointerDown={startDetailDrag} onPointerMove={moveDetailDrag} onPointerUp={endDetailDrag} onPointerCancel={endDetailDrag}
+              onClick={(event) => { if (event.detail === 0 || !suppressHandleClick.current) closeAssetDetail() }} />
             <header className="asset-detail-header">
-              <button type="button" className="asset-detail-back" onClick={() => setSelectedCategoryId(null)}>‹ 자산</button>
               <span className="env-icon" style={{ background: selectedCategory.color }} />
               <div>
                 <h2>{selectedCategory.name}</h2>
@@ -175,6 +211,8 @@ export default function AssetScreen() {
               </div>
             </header>
             <div className="asset-detail-list">
+              {selectedIsPension && <PensionValuationChart key={selectedCategory.id}
+                points={pensionValuationHistory(selectedEntries)} color={selectedCategory.color} />}
               <div className="asset-detail-section-title">전체 내역 <span>{selectedEntries.length}건</span></div>
               {selectedEntries.length ? selectedEntries.map((entry) => {
                 const amount = entry.isOpeningBalance ? entry.amount : entry.changeAmount
