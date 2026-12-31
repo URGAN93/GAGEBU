@@ -384,20 +384,21 @@ export default function TxModal() {
 
             {isExtraIncome && !isOtherMemberIncome && (
               <div className="field income-allowance-field">
-                <label>이 수입에서 개인용돈으로 적립</label>
+                <label htmlFor="tx-allowance">이 수입에서 개인용돈으로 적립</label>
                 <div className="income-allowance-control">
                   <div className="income-allowance-mode" aria-label="개인용돈 적립 방식">
-                    <button type="button" className={allowanceMode === 'amount' ? 'active' : ''} onClick={() => setAllowanceMode('amount')}>원</button>
+                    <button type="button" className={allowanceMode === 'amount' ? 'active' : ''} onClick={() => {
+                      if (allowanceValue !== '') setAllowanceValue(String(Math.max(0, Math.floor(allowanceNumericValue))))
+                      setAllowanceMode('amount')
+                    }}>원</button>
                     <button type="button" className={allowanceMode === 'percent' ? 'active' : ''} onClick={() => setAllowanceMode('percent')}>%</button>
                   </div>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    max={allowanceMode === 'percent' ? '100' : amt > 0 ? String(amt) : undefined}
-                    value={allowanceValue}
-                    onChange={(e) => setAllowanceValue(e.target.value)}
-                  />
+                  {allowanceMode === 'amount' ? (
+                    <AmountInput id="tx-allowance" value={allowanceValue} onAmountChange={setAllowanceValue} />
+                  ) : (
+                    <input id="tx-allowance" type="number" inputMode="decimal" min="0" max="100"
+                      value={allowanceValue} onChange={(e) => setAllowanceValue(e.target.value)} />
+                  )}
                 </div>
                 <div className="income-allowance-preview">
                   개인용돈 {fmt(allowanceAmount)}원 · 가계 수입 {fmt(Math.max(0, (amt || 0) - allowanceAmount))}원

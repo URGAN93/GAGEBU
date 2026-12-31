@@ -493,8 +493,8 @@ export const useAppStore = create((set, get) => ({
     return { ok: true }
   },
   // 자산 카테고리(예적금/CMA/기타)에 입금 기록 추가 — household 공유, 카테고리별 잔액 = entries 합계.
-  async addAssetEntry({ categoryId, amount, month, note, isOpeningBalance = false, date, kind }) {
-    const row = { id: 'asset_entry_' + crypto.randomUUID(), categoryId, amount, month, note: note || '', isOpeningBalance, date, kind }
+  async addAssetEntry({ categoryId, amount, note, isOpeningBalance = false, date, kind }) {
+    const row = { id: 'asset_entry_' + crypto.randomUUID(), categoryId, amount, month: date.slice(0, 7), note: note || '', isOpeningBalance, date, kind }
     const { error } = await sb.from('asset_entries').insert(assetEntryToRow(row, get().household))
     if (error) {
       get().showToast(isOpeningBalance && error.code === '23505'

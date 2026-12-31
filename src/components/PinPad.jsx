@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 export default function PinPad({ pin, onSuccess, onClose, onWrong }) {
   const [digits, setDigits] = useState('')
+  const supportsMaskedText = globalThis.CSS?.supports('-webkit-text-security', 'disc')
 
   const handleInput = (event) => {
     const next = event.target.value.replace(/\D/g, '').slice(0, pin.length)
@@ -18,8 +19,10 @@ export default function PinPad({ pin, onSuccess, onClose, onWrong }) {
         <div className="sheet-handle" />
         <h3>PIN 입력</h3>
         <div className="field pin-input">
-          <input type="password" inputMode="numeric" enterKeyHint="done" autoComplete="off" aria-label="PIN"
-            placeholder={`${pin.length}자리 PIN`} value={digits} onChange={handleInput} />
+          <input type={supportsMaskedText ? 'text' : 'password'} inputMode="numeric" enterKeyHint="done"
+            autoComplete="off" spellCheck={false} aria-label="PIN" placeholder={`${pin.length}자리 PIN`}
+            value={digits} onChange={handleInput} onCopy={(event) => event.preventDefault()}
+            onCut={(event) => event.preventDefault()} />
         </div>
       </div>
     </>

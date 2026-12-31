@@ -78,3 +78,13 @@ it('최근 평가일부터 3개월을 계산하고 짧은 달은 말일에 맞�
     from: '2027-01-30', to: '2027-05-31', points,
   })
 })
+
+it('선택한 12월 입금일을 CMA 내역과 자산 변화에 반영한다', () => {
+  const input = { id: 'cash-1', categoryId: 'asset_cma', amount: 400000, date: '2026-12-31', month: '2026-12' }
+  const saved = rowToAssetEntry(assetEntryToRow(input, { id: 'home' }))
+  expect(saved).toMatchObject({ date: '2026-12-31', month: '2026-12' })
+  expect(assetChangesByMonth(assetLedger([saved]), '2027-01', 2)).toEqual([
+    { month: '2026-12', amount: 400000 },
+    { month: '2027-01', amount: 0 },
+  ])
+})

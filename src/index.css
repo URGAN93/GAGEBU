@@ -82,12 +82,14 @@
   .passbook .total-bar-fill{ height:100%; background:linear-gradient(90deg, var(--gold-soft), var(--gold)); border-radius:4px; transition:width .5s ease; }
   .passbook .total-foot{ display:flex; justify-content:space-between; margin-top:10px; font-size:12px; color:rgba(243,239,228,0.55); }
   .passbook .total-combined{ font-size:10.5px; color:rgba(243,239,228,0.4); }
+  .col-asset{ position:relative; padding-top:16px; }
+  .col-asset > .header-settings{ position:absolute; top:32px; inset-inline-end:16px; z-index:1; }
   .asset-overview{
     background:#fff; border:1px solid var(--line); border-radius:16px; padding:20px;
     box-shadow:var(--shadow);
   }
   .asset-total-eyebrow{ font-size:11px; letter-spacing:3px; color:var(--ink-soft); opacity:0.55; font-weight:600; text-transform:uppercase; }
-  .asset-total-amt{ font-family:'IBM Plex Mono', monospace; font-weight:700; font-size:30px; letter-spacing:-0.5px; margin-top:6px; color:var(--ink); }
+  .asset-total-amt{ font-family:'IBM Plex Mono', monospace; font-weight:700; font-size:30px; letter-spacing:-0.5px; margin-top:6px; padding-inline-end:34px; overflow-wrap:anywhere; color:var(--ink); }
   .asset-cat-list{ margin-top:18px; display:flex; flex-direction:column; gap:10px; }
   .asset-cat-row{ border:1px solid var(--line); border-radius:12px; padding:12px 14px; cursor:pointer; }
   .asset-cat-top{ display:flex; justify-content:space-between; align-items:center; }
@@ -508,6 +510,7 @@
   .income-allowance-field{ padding:12px; border:1px solid rgba(185,138,46,.3); border-radius:12px; background:rgba(185,138,46,.07); }
   .income-allowance-control{ display:flex; align-items:center; gap:8px; }
   .income-allowance-control > input{ flex:1; min-width:0; margin:0; text-align:right; }
+  .income-allowance-control .money-input{ flex:1; min-width:0; }
   .income-allowance-mode{ display:flex; flex:0 0 auto; overflow:hidden; border:1px solid var(--line); border-radius:9px; background:#fff; }
   .income-allowance-mode button{ width:40px; padding:9px 0; border:0; background:transparent; color:var(--ink-soft); font-weight:800; cursor:pointer; }
   .income-allowance-mode button.active{ background:var(--ink); color:var(--paper); }
@@ -515,7 +518,7 @@
   .income-allowance-error{ margin-top:6px; color:var(--over); font-size:11px; text-align:right; }
   .income-owner-notice{ margin:-6px 0 14px; padding:10px 12px; border:1px solid rgba(185,138,46,.3); border-radius:10px; background:rgba(185,138,46,.08); color:var(--ink-soft); font-size:11.5px; line-height:1.5; }
   .pin-input.field{ margin:0; }
-  .pin-input input{ text-align:center; font-size:18px; }
+  .pin-input input{ text-align:center; font-size:18px; -webkit-text-security:disc; }
   .sheet-delete{ width:100%; padding:13px; margin-top:10px; border-radius:12px; border:1px solid var(--over); background:transparent; color:var(--over); font-weight:700; font-size:14px; cursor:pointer; }
 
   .settings-group{ margin-bottom:26px; }

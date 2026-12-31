@@ -28,15 +28,15 @@ export default function AssetEntrySheet({ categoryId, isPension, isOpeningBalanc
   const valuation = isPension && !isOpeningBalance && kind === 'valuation'
   const validAmount = Number.isSafeInteger(amt)
     && (isOpeningBalance || valuation ? amt >= 0 : isPension ? amt > 0 : amt !== 0)
-  const validDate = !isPension || (/^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today)
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today
 
   async function handleSubmit() {
     if (!validAmount || !validDate || submitting) return
     setSubmitting(true)
     try {
       const result = await addAssetEntry({
-        categoryId, amount: amt, month: (isPension ? date : today).slice(0, 7), note: note.trim(), isOpeningBalance,
-        date: isPension ? date : undefined,
+        categoryId, amount: amt, note: note.trim(), isOpeningBalance,
+        date,
         kind: isPension && !isOpeningBalance ? kind : undefined,
       })
       if (result.ok) onClose()
@@ -63,12 +63,10 @@ export default function AssetEntrySheet({ categoryId, isPension, isOpeningBalanc
                 ))}
               </div>
             )}
-            {isPension && (
-              <div className="field">
-                <label htmlFor="asset-entry-date">{isOpeningBalance ? '시작 잔액 기준일' : valuation ? '평가 기준일' : '입금일'}</label>
-                <input id="asset-entry-date" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />
-              </div>
-            )}
+            <div className="field">
+              <label htmlFor="asset-entry-date">{isOpeningBalance ? '시작 잔액 기준일' : valuation ? '평가 기준일' : '입금일'}</label>
+              <input id="asset-entry-date" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />
+            </div>
             <div className="field">
               <label htmlFor="asset-entry-amount">
                 {isOpeningBalance || valuation ? '평가금액' : isPension ? '납입액' : '금액'}

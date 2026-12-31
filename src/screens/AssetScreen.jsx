@@ -5,6 +5,7 @@ import { assetChangesByMonth, assetEntryDate, assetLedger, isPensionAssetCategor
 import PinPad from '../components/PinPad.jsx'
 import AssetEntrySheet from '../components/AssetEntrySheet.jsx'
 import PensionValuationChart from '../components/PensionValuationChart.jsx'
+import { SettingsButton } from '../components/Header.jsx'
 
 const ASSET_PIN = '0618'
 const TREND_PERIODS = [
@@ -93,6 +94,7 @@ export default function AssetScreen() {
 
   return (
     <div className="col-asset">
+      <SettingsButton />
       <div id="assetBlurContainer" className={!unlocked ? 'hidden-state' : ''} style={{ position: 'relative' }} onClick={!unlocked ? () => setPinOpen(true) : undefined}>
       <div id="assetBlurWrap" className={`asset-overview${!unlocked ? ' blur-hidden' : ''}`}>
         <div className="asset-total-eyebrow">총 자산</div>
@@ -220,6 +222,7 @@ export default function AssetScreen() {
                   <div className="asset-detail-entry-copy">
                     <time>{entry.date || (entry.createdAt ? entry.createdAt.slice(0, 10) : entry.month)}</time>
                     <span>{entry.isOpeningBalance ? '시작 잔액' : entry.kind === 'deposit' ? '입금' : entry.kind === 'valuation' ? '평가금액 조정' : entry.note || '입금(조정)'}</span>
+                    {entry.date && entry.date.slice(0, 7) !== entry.month && <small>{entry.month} 자산 추이에 반영</small>}
                     {entry.kind === 'valuation' && <small>평가금액 {fmt(entry.amount)}원</small>}
                     {entry.kind && entry.note && <small>{entry.note}</small>}
                   </div>
