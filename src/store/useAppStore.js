@@ -251,6 +251,7 @@ export const useAppStore = create((set, get) => ({
         : [...s.transactions, savedTransaction],
       // 새/수정된 거래의 날짜가 속한 달로 화면을 옮겨준다 (원본 동작 그대로)
       viewDate: new Date(payload.date),
+      selectedCalDate: payload.date,
     }))
     get().showToast(toastMsg)
     return { ok: true, id }

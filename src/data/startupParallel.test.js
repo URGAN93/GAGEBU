@@ -11,7 +11,7 @@ describe('첫 화면 조회 병렬화', () => {
     const pending = new Map()
     from.mockImplementation((table) => {
       const response = new Promise((resolve) => pending.set(table, resolve))
-      const query = { select: () => query, eq: () => query, order: () => query, limit: () => query, then: response.then.bind(response) }
+      const query = { select: () => query, eq: () => query, order: () => query, limit: () => query, range: () => query, then: response.then.bind(response) }
       return query
     })
     allocations.mockResolvedValue({ householdAllocations: [{ id: 'wife', monthlyAmount: 500000 }], allocationsError: null })
@@ -31,7 +31,7 @@ describe('첫 화면 조회 병렬화', () => {
   it('선택 테이블 하나가 실패해도 다른 조회 결과는 유지한다', async () => {
     from.mockImplementation((table) => {
       const query = {
-        select: () => query, eq: () => query, order: () => query, limit: () => query,
+        select: () => query, eq: () => query, order: () => query, limit: () => query, range: () => query,
         then: (resolve, reject) => (table === 'notification_settings'
           ? Promise.reject(new Error('offline'))
           : Promise.resolve({ data: [{ id: table, name: table }], error: null })).then(resolve, reject),

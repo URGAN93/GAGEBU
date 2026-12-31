@@ -36,10 +36,8 @@ export default function CalendarScreen() {
     }
   }, [y])
 
-  // 달이 바뀌면: 실제 오늘이 속한 달이면 오늘을 자동 선택, 아니면 선택 해제.
-  // (예전 vanilla 버전에서 이걸 깜빡해서 하단 리스트가 이전 달 내역인 채로 남아있던 버그가 있었다 —
-  // 여기서는 달이 바뀔 때마다 이 effect가 항상 다시 계산해주므로 그 버그 자체가 생길 수 없다.)
   useEffect(() => {
+    if (selectedCalDate?.slice(0, 7) === viewKey) return
     const todayStr = todayKST()
     setSelectedCalDate(todayStr.slice(0, 7) === viewKey ? todayStr : null)
     // eslint-disable-next-line react-hooks/exhaustive-deps

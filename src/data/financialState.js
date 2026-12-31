@@ -1,3 +1,4 @@
+import { loadTransactionRows } from './transactionRows.js'
 import { sb } from './supabaseClient.js'
 import { rowToFixed, rowToFixedRateChange, rowToIrregular, rowToRateChange, rowToTx, rowToLivingCat, rowToBudgetChange, rowToBonusCredit, rowToCardImport } from './converters.js'
 
@@ -21,6 +22,7 @@ export async function loadFinancialState(household) {
     ['livingBudgetChanges', 'living_budget_changes', rowToBudgetChange],
   ]
   const results = await Promise.all(tables.map(([, table]) => {
+    if (table === 'transactions') return loadTransactionRows()
     const query = sb.from(table).select('*')
     return ['fixed_expenses', 'irregular_envelopes', 'living_categories'].includes(table) ? query.order('sort_order') : query
   }))

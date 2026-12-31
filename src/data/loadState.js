@@ -1,3 +1,4 @@
+import { loadTransactionRows } from './transactionRows.js'
 import { sb } from './supabaseClient.js'
 import { DEFAULT_STATE } from './defaultState.js'
 import { loadHouseholdAllocations } from './financialState.js'
@@ -42,7 +43,7 @@ async function fetchAllTables() {
   return Promise.all([
     sb.from('living_categories').select('*').order('sort_order'),
     sb.from('irregular_envelopes').select('*').order('sort_order'),
-    sb.from('transactions').select('*').order('date'),
+    loadTransactionRows(),
     sb.from('fixed_expenses').select('*').order('sort_order'),
     sb.from('pay_methods').select('*').order('sort_order'),
   ])

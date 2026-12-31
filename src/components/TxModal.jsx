@@ -232,8 +232,8 @@ export default function TxModal() {
     setSubmitting(true)
     try {
       if (editingInstMonth) {
-        await updateInstallmentOverride(editingTxId, editingInstMonth, parseInt(fAmount, 10))
-        closeTxSheet()
+        const result = await updateInstallmentOverride(editingTxId, editingInstMonth, parseInt(fAmount, 10))
+        if (result.ok) closeTxSheet()
         return
       }
 
@@ -318,7 +318,7 @@ export default function TxModal() {
 
   return (
     <>
-      <div className={`sheet-backdrop${txSheetOpen ? ' show' : ''}`} onClick={closeTxSheet} />
+      <div className={`sheet-backdrop${txSheetOpen ? ' show' : ''}`} onClick={submitting ? undefined : closeTxSheet} />
       <div className={`sheet${txSheetOpen ? ' show' : ''}`}>
         <div className="sheet-handle" />
         <h3>{sheetTitle}</h3>
@@ -486,10 +486,10 @@ export default function TxModal() {
         )}
 
         <button className="sheet-submit" disabled={submitDisabled || submitting} onClick={handleSubmit}>
-          {submitLabel}
+          {submitting ? '저장 중…' : submitLabel}
         </button>
         {!editingInstMonth && editingTxId && !isOtherMemberIncome && (
-          <button className="sheet-delete" onClick={handleDelete}>
+          <button className="sheet-delete" disabled={submitting} onClick={handleDelete}>
             이 {isIncome ? '수입' : isSettlement ? '정산' : isTransfer ? '이체' : '지출'} 삭제하기
           </button>
         )}
