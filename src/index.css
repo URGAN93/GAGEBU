@@ -268,7 +268,7 @@
   .closing-balance{ margin-top:4px; color:var(--ok); font:800 26px 'IBM Plex Mono',monospace; letter-spacing:-.5px; }
   .closing-balance.negative{ color:var(--over); }
   .closing-month-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1px; margin-top:15px; overflow:hidden; border:1px solid var(--line); border-radius:11px; background:var(--line); }
-  .closing-month-grid > div{ min-width:0; padding:11px 12px; background:rgba(255,255,255,.82); }
+  .closing-month-grid > :is(div,button){ min-width:0; padding:11px 12px; background:rgba(255,255,255,.82); }
   .closing-month-grid span,.closing-month-grid b{ display:block; }
   .closing-month-grid span{ color:var(--ink-soft); font-size:10.5px; font-weight:700; opacity:.7; }
   .closing-month-grid b{ margin-top:4px; font:700 14px 'IBM Plex Mono',monospace; overflow-wrap:anywhere; }
@@ -288,13 +288,29 @@
   .closing-prep-list .payment-ready-row > b{ width:100%; text-align:right; font-variant-numeric:tabular-nums; }
   .closing-prep-list .payment-ready-row + .payment-ready-row:not(.detail){ border-top:1px solid rgba(19,42,51,.07); }
   .closing-reserve-equation{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr); align-items:stretch; gap:7px; margin-top:14px; }
-  .closing-reserve-equation > div{ display:flex; min-width:0; flex-direction:column; justify-content:center; gap:4px; padding:10px; border:1px solid var(--line); border-radius:10px; background:rgba(255,255,255,.65); text-align:right; }
+  .closing-reserve-equation > :is(div,button){ display:flex; min-width:0; flex-direction:column; justify-content:center; gap:4px; padding:10px; border:1px solid var(--line); border-radius:10px; background:rgba(255,255,255,.65); text-align:right; }
   .closing-reserve-equation span{ color:var(--ink-soft); font-size:10px; }
   .closing-reserve-equation b{ font:800 13px 'IBM Plex Mono',monospace; overflow-wrap:anywhere; }
   .closing-reserve-equation i{ align-self:center; color:var(--ink-soft); font-style:normal; font-weight:800; opacity:.45; }
   .closing-reserve-equation .deduction b{ color:var(--over); }
   .closing-reserve-equation .result{ border-color:rgba(62,122,85,.3); background:rgba(62,122,85,.1); }
   .closing-reserve-equation .result span,.closing-reserve-equation .result b{ color:var(--ok); }
+  button.closing-calc-toggle{ color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+  .closing-month-grid > button.closing-calc-toggle{ border:0; }
+  .closing-reserve-equation button.closing-calc-toggle{ align-items:flex-end; }
+  .closing-calc-toggle .closing-calc-label{ display:inline-flex; align-items:center; gap:7px; opacity:1; }
+  .closing-calc-toggle .closing-calc-chevron{ flex:none; width:5px; height:5px; margin-top:-3px; border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg); opacity:.75; }
+  .closing-calc-toggle[aria-expanded="true"] .closing-calc-chevron{ margin-top:2px; transform:rotate(225deg); }
+  .closing-month-grid .closing-calc-toggle:is(:hover,[aria-expanded="true"]),
+  .closing-reserve-equation .closing-calc-toggle:is(:hover,[aria-expanded="true"]){ background:#f4eedf; }
+  .closing-calc-toggle:focus-visible{ outline:2px solid var(--ink-soft); outline-offset:-3px; }
+  .closing-calculation{ margin-top:10px; padding:12px; border:1px solid var(--line); border-radius:10px; background:rgba(255,255,255,.7); }
+  .closing-calculation h3{ margin:0 0 7px; font-size:12px; }
+  .closing-calculation dl{ margin:0; }
+  .closing-calculation dl > div{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:4px 0; font-size:12px; }
+  .closing-calculation dd{ margin:0; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .closing-calculation .closing-calculation-total{ margin-top:4px; padding-top:8px; border-top:1px dashed var(--line); font-weight:800; }
+  .closing-calculation p{ margin:7px 0 0; color:var(--ink-soft); font-size:11px; line-height:1.5; }
   .closing-prep-group{ margin-top:13px; padding:13px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.54); }
   .closing-prep-group.card{ border-left:4px solid var(--sat-blue); }
   .closing-prep-group.living{ border-left:4px solid var(--gold); }
@@ -330,8 +346,9 @@
 
   @media (max-width:560px){
     .closing-reserve-equation{ grid-template-columns:1fr; gap:0; padding:4px 10px; border:1px solid var(--line); border-radius:10px; background:rgba(255,255,255,.52); }
-    .closing-reserve-equation > div{ flex-direction:row; align-items:center; justify-content:space-between; padding:9px 0; border:0; border-radius:0; background:transparent; text-align:left; }
-    .closing-reserve-equation > div:nth-of-type(n+2){ border-top:1px solid var(--line); }
+    .closing-reserve-equation > :is(div,button){ flex-direction:row; align-items:center; justify-content:space-between; padding:9px 0; border:0; border-radius:0; background:transparent; text-align:left; }
+    .closing-reserve-equation > button.closing-calc-toggle{ align-items:center; }
+    .closing-reserve-equation > i + :is(div,button){ border-top:1px solid var(--line); }
     .closing-reserve-equation > i{ display:none; }
     .closing-card-equation{ grid-template-columns:1fr; gap:0; padding:3px 9px; border:1px solid var(--line); border-radius:10px; background:rgba(255,255,255,.52); }
     .closing-card-equation > div{ flex-direction:row; align-items:center; justify-content:space-between; padding:9px 2px; border:0; border-radius:0; background:transparent; text-align:left; }
