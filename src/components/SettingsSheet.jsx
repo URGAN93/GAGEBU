@@ -118,6 +118,7 @@ function FixedRow({ f, draftApi, payMethods, vKey, fixedRateChanges, onDelete })
         <input
           className="mr-sub"
           type="number"
+          inputMode="numeric"
           min="1"
           max="60"
           placeholder="계속 반복"

@@ -55,6 +55,8 @@ export const DEFAULT_STATE = {
     { id: 'asset_savings', name: '예적금', color: PALETTE[0] },
     { id: 'asset_cma', name: 'CMA', color: PALETTE[4] },
     { id: 'asset_etc', name: '기타', color: PALETTE[5] },
+    { id: 'asset_personal_pension', name: '개인연금', color: PALETTE[1] },
+    { id: 'asset_retirement_pension', name: '퇴직연금', color: PALETTE[3] },
   ],
   assetEntries: [],
   notificationSettings: { dailyReminderEnabled: true, dailyReminderHour: 21 },

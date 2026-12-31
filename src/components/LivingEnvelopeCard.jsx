@@ -3,12 +3,14 @@ import { useAppStore } from '../store/useAppStore.js'
 import { fmt, budgetAmountForMonth } from '../lib/calc.js'
 import { statusColor } from '../lib/theme.js'
 import { settlementsForCategory } from '../lib/calc.js'
+import AmountEditDialog from './AmountEditDialog.jsx'
 
 export default function LivingEnvelopeCard({ cat, catTx, vKey }) {
   const livingBudgetChanges = useAppStore((s) => s.livingBudgetChanges)
   const transactions = useAppStore((s) => s.transactions)
   const upsertLivingBudgetRate = useAppStore((s) => s.upsertLivingBudgetRate)
   const [expanded, setExpanded] = useState(false)
+  const [editingBudget, setEditingBudget] = useState(false)
 
   const spent = catTx.reduce((s, t) => s + t.amount, 0)
   // 정산: 원거래 금액(spent)은 절대 안 바꾸고, "실질 지출 = 실사용 - 정산액"만 예산 계산에 반영한다
@@ -29,12 +31,9 @@ export default function LivingEnvelopeCard({ cat, catTx, vKey }) {
   })
   const subEntries = Object.entries(subTotals).sort((a, b) => b[1] - a[1])
 
-  async function handleEditBudget(e) {
+  function handleEditBudget(e) {
     e.stopPropagation()
-    const input = prompt(`${vKey}부터 적용할 ${cat.name} 예산 (기본 ${fmt(cat.limit)}원)`, budget)
-    if (input === null) return
-    const amount = Math.max(0, parseInt(input, 10) || 0)
-    await upsertLivingBudgetRate(cat.id, vKey, amount)
+    setEditingBudget(true)
   }
 
   return (
@@ -98,6 +97,8 @@ export default function LivingEnvelopeCard({ cat, catTx, vKey }) {
           </div>
         )}
       </div>
+      {editingBudget && <AmountEditDialog title={`${vKey}부터 ${cat.name} 예산`} initialAmount={budget}
+        onClose={() => setEditingBudget(false)} onSave={(value) => upsertLivingBudgetRate(cat.id, vKey, value)} />}
     </div>
   )
 }

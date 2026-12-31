@@ -39,11 +39,12 @@ async function upsertRateChange(get, set, { list, listKey, table, toRow, idPrefi
   if (error) {
     get().showToast(failMsg)
     console.error(error)
-    return
+    return { ok: false }
   }
   set({ [listKey]: existing ? list.map((r) => (r === existing ? row : r)) : [...list, row] })
   get().showToast(successMsg)
   await get().refreshFinancialState()
+  return { ok: true }
 }
 
 // viewDate(지금 보고 있는 달)는 캘린더/예산/분석 탭이 전부 공유하는 값이라 스토어에 둔다.
@@ -370,7 +371,7 @@ export const useAppStore = create((set, get) => ({
   },
 
   async upsertLivingBudgetRate(categoryId, effectiveMonth, amount) {
-    await upsertRateChange(get, set, {
+    return upsertRateChange(get, set, {
       list: get().livingBudgetChanges,
       listKey: 'livingBudgetChanges',
       table: 'living_budget_changes',
@@ -386,7 +387,7 @@ export const useAppStore = create((set, get) => ({
   },
 
   async upsertEnvelopeRate(envelopeId, effectiveMonth, amount) {
-    await upsertRateChange(get, set, {
+    return upsertRateChange(get, set, {
       list: get().envelopeRateChanges,
       listKey: 'envelopeRateChanges',
       table: 'envelope_rate_changes',
@@ -402,7 +403,7 @@ export const useAppStore = create((set, get) => ({
   },
 
   async upsertFixedRate(fixedExpenseId, effectiveMonth, amount) {
-    await upsertRateChange(get, set, {
+    return upsertRateChange(get, set, {
       list: get().fixedRateChanges,
       listKey: 'fixedRateChanges',
       table: 'fixed_expense_rate_changes',
@@ -492,16 +493,18 @@ export const useAppStore = create((set, get) => ({
     return { ok: true }
   },
   // 자산 카테고리(예적금/CMA/기타)에 입금 기록 추가 — household 공유, 카테고리별 잔액 = entries 합계.
-  async addAssetEntry(categoryId, amount, month, note) {
-    const row = { id: 'asset_entry_' + Date.now().toString(36), categoryId, amount, month, note: note || '' }
+  async addAssetEntry({ categoryId, amount, month, note, isOpeningBalance = false, date, kind }) {
+    const row = { id: 'asset_entry_' + crypto.randomUUID(), categoryId, amount, month, note: note || '', isOpeningBalance, date, kind }
     const { error } = await sb.from('asset_entries').insert(assetEntryToRow(row, get().household))
     if (error) {
-      get().showToast('자산 기록 실패 (SQL 마이그레이션이 필요할 수 있어요)')
+      get().showToast(isOpeningBalance && error.code === '23505'
+        ? '이미 시작 잔액이 있어요. 새로고침해서 확인해주세요.'
+        : '자산 기록을 저장하지 못했어요. 다시 시도해주세요.')
       console.error(error)
       return { ok: false }
     }
     set((s) => ({ assetEntries: [{ ...row, createdAt: new Date().toISOString() }, ...s.assetEntries] }))
-    get().showToast('자산 기록을 추가했어요')
+    get().showToast(isOpeningBalance ? '시작 잔액을 등록했어요' : '자산 기록을 추가했어요')
     return { ok: true }
   },
   async deleteAssetEntry(id) {

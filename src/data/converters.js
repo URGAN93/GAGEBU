@@ -127,12 +127,19 @@ export function assetCategoryToRow(c, idx, household) {
 }
 
 export function rowToAssetEntry(r) {
-  return { id: r.id, categoryId: r.category_id, amount: r.amount, month: r.month, note: r.note || '', createdAt: r.created_at, userId: r.user_id || null }
+  return {
+    id: r.id, categoryId: r.category_id, amount: r.amount, month: r.month, note: r.note || '',
+    createdAt: r.created_at, userId: r.user_id || null, isOpeningBalance: r.is_opening_balance === true,
+    date: r.entry_date || null, kind: r.entry_kind || null,
+  }
 }
 
 export function assetEntryToRow(e, household) {
   const row = { id: e.id, category_id: e.categoryId, amount: e.amount, month: e.month, note: e.note || null }
   if (household) row.household_id = household.id
+  if (e.isOpeningBalance) row.is_opening_balance = true
+  if (e.date) row.entry_date = e.date
+  if (e.kind) row.entry_kind = e.kind
   return row
 }
 

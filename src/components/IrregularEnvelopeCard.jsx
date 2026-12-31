@@ -8,6 +8,7 @@ import {
   settlementsForCategory,
   settlementsForCategoryRange,
 } from '../lib/calc.js'
+import AmountEditDialog from './AmountEditDialog.jsx'
 
 export default function IrregularEnvelopeCard({ env, vKey }) {
   const transactions = useAppStore((s) => s.transactions)
@@ -15,6 +16,7 @@ export default function IrregularEnvelopeCard({ env, vKey }) {
   const envelopeBonusCredits = useAppStore((s) => s.envelopeBonusCredits)
   const upsertEnvelopeRate = useAppStore((s) => s.upsertEnvelopeRate)
   const [expanded, setExpanded] = useState(false)
+  const [editingRate, setEditingRate] = useState(false)
 
   // 누적 적립액 = start_month부터 조회월까지, 각 달 시점에 유효했던 충전액을 합산 (rate 변경 이력 반영)
   const credited = creditedForEnvelope(envelopeRateChanges, envelopeBonusCredits, env, env.startMonth, vKey)
@@ -37,12 +39,9 @@ export default function IrregularEnvelopeCard({ env, vKey }) {
   })
   const subEntries = Object.entries(subTotals).sort((a, b) => b[1] - a[1])
 
-  async function handleEditRate(e) {
+  function handleEditRate(e) {
     e.stopPropagation()
-    const input = prompt(`${vKey}부터 적용할 ${env.name} 월 충전액 (기본 ${fmt(env.monthlyAmount)}원)`, thisMonthRate)
-    if (input === null) return
-    const amount = Math.max(0, parseInt(input, 10) || 0)
-    await upsertEnvelopeRate(env.id, vKey, amount)
+    setEditingRate(true)
   }
 
   return (
@@ -94,6 +93,8 @@ export default function IrregularEnvelopeCard({ env, vKey }) {
           </div>
         )}
       </div>
+      {editingRate && <AmountEditDialog title={`${vKey}부터 ${env.name} 월 충전액`} initialAmount={thisMonthRate}
+        onClose={() => setEditingRate(false)} onSave={(value) => upsertEnvelopeRate(env.id, vKey, value)} />}
     </div>
   )
 }

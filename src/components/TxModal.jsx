@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAppStore } from '../store/useAppStore.js'
 import { elapsedMonths, installmentBaseAmount, fmt, todayKST } from '../lib/calc.js'
-import { appendDigit, backspaceAmount, toggleSign, formatAmountDisplay } from '../lib/amountInput.js'
 import {
   calculateIncomeAllowance,
   findIncomeAllowanceCredit,
@@ -9,7 +8,7 @@ import {
   incomeCategoryLabel,
   normalizeIncomeCategoryId,
 } from '../lib/income.js'
-import AmountKeypad from './AmountKeypad.jsx'
+import AmountInput from './AmountInput.jsx'
 
 const TYPE_BUTTONS = [
   { type: 'living', label: '지출' },
@@ -51,18 +50,17 @@ export default function TxModal() {
   const [allowanceMode, setAllowanceMode] = useState('percent')
   const [allowanceValue, setAllowanceValue] = useState('10')
   const [allowanceCreditId, setAllowanceCreditId] = useState(null)
-  const [amountKeypadOpen, setAmountKeypadOpen] = useState(false)
   const [textKeyboardTarget, setTextKeyboardTarget] = useState(null)
   const [keyboardInset, setKeyboardInset] = useState(0)
   const merchantInputRef = useRef(null)
   const subcatInputRef = useRef(null)
+  const amountInputRef = useRef(null)
 
   const editing = editingTxId ? transactions.find((t) => t.id === editingTxId) : null
 
-  // 시트가 닫히면 키패드도 같이 닫는다. 열릴 때 자동으로는 안 띄우고, 금액 칸을 탭해야 뜬다.
   useEffect(() => {
     if (!txSheetOpen) {
-      setAmountKeypadOpen(false)
+      amountInputRef.current?.blur()
       setTextKeyboardTarget(null)
       setKeyboardInset(0)
     }
@@ -94,14 +92,9 @@ export default function TxModal() {
     }
   }, [textKeyboardTarget])
 
-  // 커스텀 금액 키패드가 열린 채로 다른 입력칸(가맹점/날짜 등)을 탭하면, 그 칸의 실제 키보드가 뜨면서
-  // 화면 하단에 고정된 키패드와 겹쳐 탭이 먹통이 될 수 있다 — 다른 필드에 포커스가 가면 먼저 닫는다.
-  function closeAmountKeypad() {
-    setAmountKeypadOpen(false)
-  }
-
   function finishTextInput() {
-    const input = textKeyboardTarget === 'subcat' ? subcatInputRef.current : merchantInputRef.current
+    const input = textKeyboardTarget === 'amount' ? amountInputRef.current
+      : textKeyboardTarget === 'subcat' ? subcatInputRef.current : merchantInputRef.current
     input?.blur()
     setTextKeyboardTarget(null)
     setKeyboardInset(0)
@@ -337,10 +330,9 @@ export default function TxModal() {
         )}
 
         <div className="field">
-          <label>금액</label>
-          <button type="button" className="amount-display" onClick={() => setAmountKeypadOpen(true)}>
-            {formatAmountDisplay(fAmount)}
-          </button>
+          <label htmlFor="tx-amount">금액</label>
+          <AmountInput id="tx-amount" ref={amountInputRef} value={fAmount} onAmountChange={setFAmount}
+            onFocus={() => setTextKeyboardTarget('amount')} onBlur={leaveTextInput} onKeyDown={closeTextKeyboard} />
         </div>
 
         {!editingInstMonth && (
@@ -355,10 +347,7 @@ export default function TxModal() {
                   enterKeyHint="done"
                   style={{ textAlign: 'right' }}
                   value={fMerchant}
-                  onFocus={() => {
-                    closeAmountKeypad()
-                    setTextKeyboardTarget('merchant')
-                  }}
+                  onFocus={() => setTextKeyboardTarget('merchant')}
                   onBlur={leaveTextInput}
                   onKeyDown={closeTextKeyboard}
                   onChange={(e) => setFMerchant(e.target.value)}
@@ -368,7 +357,7 @@ export default function TxModal() {
 
             <div className="field">
               <label>날짜</label>
-              <input type="date" value={fDate} onFocus={closeAmountKeypad} onChange={(e) => setFDate(e.target.value)} />
+              <input type="date" value={fDate} onChange={(e) => setFDate(e.target.value)} />
             </div>
 
             {!isTransfer && (
@@ -407,7 +396,6 @@ export default function TxModal() {
                     min="0"
                     max={allowanceMode === 'percent' ? '100' : amt > 0 ? String(amt) : undefined}
                     value={allowanceValue}
-                    onFocus={closeAmountKeypad}
                     onChange={(e) => setAllowanceValue(e.target.value)}
                   />
                 </div>
@@ -436,10 +424,7 @@ export default function TxModal() {
                     enterKeyHint="done"
                     style={{ marginTop: 8 }}
                     value={fSubcat}
-                    onFocus={() => {
-                      closeAmountKeypad()
-                      setTextKeyboardTarget('subcat')
-                    }}
+                    onFocus={() => setTextKeyboardTarget('subcat')}
                     onBlur={leaveTextInput}
                     onKeyDown={closeTextKeyboard}
                     onChange={(e) => setFSubcat(e.target.value)}
@@ -466,7 +451,7 @@ export default function TxModal() {
                 <label>
                   할부 <span style={{ fontWeight: 400, opacity: 0.6 }}>(선택, 개월 · 비우면 일시불)</span>
                 </label>
-                <input type="number" min="1" max="36" placeholder="일시불" value={fInstallment} onFocus={closeAmountKeypad} onChange={(e) => setFInstallment(e.target.value)} />
+                <input type="number" inputMode="numeric" min="1" max="36" placeholder="일시불" value={fInstallment} onChange={(e) => setFInstallment(e.target.value)} />
               </div>
             )}
 
@@ -494,16 +479,6 @@ export default function TxModal() {
           </button>
         )}
       </div>
-
-      <AmountKeypad
-        open={amountKeypadOpen}
-        display={formatAmountDisplay(fAmount)}
-        onClose={() => setAmountKeypadOpen(false)}
-        onConfirm={() => setAmountKeypadOpen(false)}
-        onDigit={(d) => setFAmount((cur) => appendDigit(cur, d))}
-        onBackspace={() => setFAmount((cur) => backspaceAmount(cur))}
-        onToggleSign={() => setFAmount((cur) => toggleSign(cur))}
-      />
 
       {textKeyboardTarget && (
         <div className="text-keyboard-accessory" style={{ '--keyboard-inset': `${keyboardInset}px` }}>

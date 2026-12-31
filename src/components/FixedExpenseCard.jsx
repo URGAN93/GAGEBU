@@ -1,22 +1,21 @@
 import { useState } from 'react'
 import { useAppStore } from '../store/useAppStore.js'
 import { fmt, fixedInstallmentIndex, fixedAmountForMonth } from '../lib/calc.js'
+import AmountEditDialog from './AmountEditDialog.jsx'
 
 export default function FixedExpenseCard({ f, vKey, active }) {
   const fixedRateChanges = useAppStore((s) => s.fixedRateChanges)
   const upsertFixedRate = useAppStore((s) => s.upsertFixedRate)
   const [expanded, setExpanded] = useState(false)
+  const [editingAmount, setEditingAmount] = useState(false)
 
   const idx = fixedInstallmentIndex(f, vKey)
   const amount = fixedAmountForMonth(fixedRateChanges, f, vKey)
   const isOverride = amount !== f.amount
 
-  async function handleEditAmount(e) {
+  function handleEditAmount(e) {
     e.stopPropagation()
-    const input = prompt(`${vKey}부터 적용할 ${f.name} 금액 (기본 ${fmt(f.amount)}원)`, amount)
-    if (input === null) return
-    const newAmount = Math.max(0, parseInt(input, 10) || 0)
-    await upsertFixedRate(f.id, vKey, newAmount)
+    setEditingAmount(true)
   }
 
   return (
@@ -84,6 +83,8 @@ export default function FixedExpenseCard({ f, vKey, active }) {
           이름 · 결제수단 · 할부 · 마감은 설정 화면에서 수정하세요
         </div>
       </div>
+      {editingAmount && <AmountEditDialog title={`${vKey}부터 ${f.name} 금액`} initialAmount={amount}
+        onClose={() => setEditingAmount(false)} onSave={(value) => upsertFixedRate(f.id, vKey, value)} />}
     </div>
   )
 }

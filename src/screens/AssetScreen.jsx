@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAppStore } from '../store/useAppStore.js'
-import { fmt, monthKey, addMonths } from '../lib/calc.js'
+import { fmt, nowMonthKey } from '../lib/calc.js'
+import { assetChangesByMonth, assetEntryDate, assetLedger, isPensionAssetCategory } from '../lib/assets.js'
 import PinPad from '../components/PinPad.jsx'
 import AssetEntrySheet from '../components/AssetEntrySheet.jsx'
 
@@ -32,33 +33,25 @@ export default function AssetScreen() {
     }
   }, [activeCol])
 
+  const ledger = useMemo(() => assetLedger(assetEntries), [assetEntries])
   const totalsByCategory = useMemo(() => {
     const map = {}
-    assetEntries.forEach((e) => {
-      map[e.categoryId] = (map[e.categoryId] || 0) + e.amount
+    ledger.forEach((e) => {
+      map[e.categoryId] = (map[e.categoryId] || 0) + e.changeAmount
     })
     return map
-  }, [assetEntries])
+  }, [ledger])
 
   const totalAssets = useMemo(() => Object.values(totalsByCategory).reduce((s, v) => s + v, 0), [totalsByCategory])
   const selectedCategory = assetCategories.find((cat) => cat.id === selectedCategoryId) || null
-  const selectedEntries = selectedCategory ? assetEntries
-    .filter((entry) => entry.categoryId === selectedCategory.id)
-    .slice()
-    .sort((a, b) => (b.createdAt || b.month || '').localeCompare(a.createdAt || a.month || '')) : []
+  const selectedEntries = selectedCategory ? ledger.filter((entry) => entry.categoryId === selectedCategory.id).reverse() : []
+  const selectedIsPension = selectedCategory && isPensionAssetCategory(selectedCategory.id)
+  const openingEntry = selectedEntries.find((entry) => entry.isOpeningBalance)
+  const needsOpeningBalance = selectedIsPension && !openingEntry
 
-  const nowKey = monthKey(new Date())
-  // 선택 기간(이번 달 포함)의 월별 순증감 = 그 달에 기록된 entries 합계
-  const monthlyDelta = useMemo(() => {
-    const keys = []
-    for (let i = trendMonths - 1; i >= 0; i--) keys.push(addMonths(nowKey, -i))
-    const map = Object.fromEntries(keys.map((k) => [k, 0]))
-    assetEntries.forEach((e) => {
-      if (map[e.month] !== undefined) map[e.month] += e.amount
-    })
-    return keys.map((k) => ({ month: k, amount: map[k] }))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assetEntries, nowKey, trendMonths])
+  const nowKey = nowMonthKey()
+  const monthlyDelta = useMemo(() => assetChangesByMonth(ledger, nowKey, trendMonths),
+    [ledger, nowKey, trendMonths])
 
   const periodAverage = monthlyDelta.reduce((s, m) => s + m.amount, 0) / trendMonths
   const thisMonthDelta = monthlyDelta[monthlyDelta.length - 1]?.amount || 0
@@ -136,7 +129,7 @@ export default function AssetScreen() {
               return (
                 <div key={m.month} className="asset-chart-col">
                   <div className="asset-chart-half asset-chart-half-top">
-                    {m.amount >= 0 && <div className="asset-chart-bar" style={{ height: pct + '%', background: 'var(--ok)' }} />}
+                    {m.amount > 0 && <div className="asset-chart-bar" style={{ height: pct + '%', background: 'var(--ok)' }} />}
                   </div>
                   <div className="asset-chart-half asset-chart-half-bottom">
                     {m.amount < 0 && <div className="asset-chart-bar" style={{ height: pct + '%', background: 'var(--over)' }} />}
@@ -146,6 +139,9 @@ export default function AssetScreen() {
               )
             })}
           </div>
+          {assetEntries.some((entry) => entry.isOpeningBalance) && (
+            <p className="asset-trend-note">시작 잔액은 제외하고 월별 변동만 보여요.</p>
+          )}
         </div>
       </div>
       {!unlocked && (
@@ -180,22 +176,31 @@ export default function AssetScreen() {
             </header>
             <div className="asset-detail-list">
               <div className="asset-detail-section-title">전체 내역 <span>{selectedEntries.length}건</span></div>
-              {selectedEntries.length ? selectedEntries.map((entry) => (
-                <div key={entry.id} className="asset-detail-entry">
+              {selectedEntries.length ? selectedEntries.map((entry) => {
+                const amount = entry.isOpeningBalance ? entry.amount : entry.changeAmount
+                return <div key={entry.id} className="asset-detail-entry">
                   <div className="asset-detail-entry-copy">
-                    <time>{entry.createdAt ? entry.createdAt.slice(0, 10) : entry.month}</time>
-                    <span>{entry.note || '입금(조정)'}</span>
+                    <time>{entry.date || (entry.createdAt ? entry.createdAt.slice(0, 10) : entry.month)}</time>
+                    <span>{entry.isOpeningBalance ? '시작 잔액' : entry.kind === 'deposit' ? '입금' : entry.kind === 'valuation' ? '평가금액 조정' : entry.note || '입금(조정)'}</span>
+                    {entry.kind === 'valuation' && <small>평가금액 {fmt(entry.amount)}원</small>}
+                    {entry.kind && entry.note && <small>{entry.note}</small>}
                   </div>
-                  <strong className={entry.amount < 0 ? 'negative' : ''}>{entry.amount > 0 ? '+' : ''}{fmt(entry.amount)}원</strong>
+                  <strong className={amount < 0 ? 'negative' : ''}>{amount > 0 && !entry.isOpeningBalance ? '+' : ''}{fmt(amount)}원</strong>
                   <button type="button" className="asset-entry-del" aria-label="내역 삭제" onClick={() => deleteAssetEntry(entry.id)}>✕</button>
                 </div>
-              )) : <div className="asset-detail-empty">아직 기록이 없어요.<br />아래 버튼으로 첫 내역을 추가해 주세요.</div>}
+              }) : <div className="asset-detail-empty">
+                {selectedIsPension ? '금융사 앱에 보이는 현재 평가금액을 시작 잔액으로 등록해 주세요.' : '아직 기록이 없어요. 아래 버튼으로 첫 내역을 추가해 주세요.'}
+              </div>}
             </div>
-            <button type="button" className="asset-detail-add" onClick={() => setEntryCategoryId(selectedCategory.id)}>＋ 내용 추가</button>
+            <button type="button" className="asset-detail-add" onClick={() => setEntryCategoryId(selectedCategory.id)}>
+              {needsOpeningBalance ? '＋ 시작 잔액 등록' : '＋ 내용 추가'}
+            </button>
           </section>
         </div>
       )}
-      <AssetEntrySheet categoryId={entryCategoryId} onClose={() => setEntryCategoryId(null)} />
+      <AssetEntrySheet categoryId={entryCategoryId} isPension={!!selectedIsPension} isOpeningBalance={!!needsOpeningBalance}
+        openingDate={openingEntry ? assetEntryDate(openingEntry) : undefined}
+        onClose={() => setEntryCategoryId(null)} />
     </div>
   )
 }
