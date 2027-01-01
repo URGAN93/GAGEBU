@@ -168,6 +168,10 @@
   .asset-trend-detail dl div{ display:flex; justify-content:space-between; gap:8px; padding:2px 0; }
   .asset-trend-detail dt{ color:var(--ink-soft); }
   .asset-trend-detail dd{ margin:0; font-weight:700; font-variant-numeric:tabular-nums; }
+  .asset-trend-detail .asset-trend-detail-net{ align-items:baseline; flex-wrap:wrap; margin-bottom:6px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  .asset-trend-detail-net dt{ font-weight:700; color:var(--ink); }
+  .asset-trend-detail-net dd{ font-size:18px; }
+  .asset-trend-detail dt small{ font-size:10px; }
   .asset-trend-note{ margin:8px 0 0; color:var(--ink-soft); font-size:11px; line-height:1.5; }
   .asset-entry-modes{ display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-bottom:15px; padding:4px; border-radius:10px; background:var(--paper-dim); }
   .asset-entry-modes button{ min-height:42px; padding:8px 6px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--ink-soft); font:700 13px 'Pretendard',sans-serif; cursor:pointer; }

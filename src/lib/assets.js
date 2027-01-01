@@ -67,15 +67,17 @@ export function assetChangesByMonth(entries, currentMonth, monthCount) {
   const changes = new Map()
   for (let offset = monthCount - 1; offset >= 0; offset--) {
     const month = addMonths(currentMonth, -offset)
-    changes.set(month, { month, amount: 0, depositAmount: 0 })
+    changes.set(month, { month, amount: 0, depositAmount: 0, withdrawalAmount: 0, valuationChange: 0 })
   }
   for (const entry of entries) {
     const monthly = changes.get(entry.month)
     if (!monthly || entry.isOpeningBalance || entry.includedInTrend === false) continue
     const amount = entry.changeAmount ?? entry.amount
     monthly.amount += amount
-    // 기존 예적금과 CMA 입금은 kind 없이 금액의 부호로 기록한다.
-    if (entry.kind !== 'valuation' && amount > 0) monthly.depositAmount += amount
+    // 기존 예적금과 CMA 입출금은 kind 없이 금액의 부호로 기록한다.
+    if (entry.kind === 'valuation') monthly.valuationChange += amount
+    else if (amount > 0) monthly.depositAmount += amount
+    else monthly.withdrawalAmount -= amount
   }
   return [...changes.values()]
 }

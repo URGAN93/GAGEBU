@@ -185,8 +185,18 @@ export default function AssetScreen() {
               <div className="asset-trend-detail">
                 <b>{selectedTrend.month.slice(0, 4)}년 {Number(selectedTrend.month.slice(5))}월</b>
                 <dl>
-                  <div><dt>입금 합계</dt><dd>{fmt(selectedTrend.depositAmount)}원</dd></div>
-                  <div><dt>자산 변동</dt><dd>{selectedTrend.amount > 0 ? '+' : ''}{fmt(selectedTrend.amount)}원</dd></div>
+                  <div className="asset-trend-detail-net">
+                    <dt>자산 순증감</dt>
+                    <dd>{selectedTrend.amount > 0 ? '+' : ''}{fmt(selectedTrend.amount)}원</dd>
+                  </div>
+                  <div><dt>입금 합계 <small>(이체 포함)</small></dt><dd>{fmt(selectedTrend.depositAmount)}원</dd></div>
+                  <div><dt>출금·감액</dt><dd>{fmt(-selectedTrend.withdrawalAmount)}원</dd></div>
+                  {selectedTrend.valuationChange !== 0 && (
+                    <div>
+                      <dt>평가금액 조정</dt>
+                      <dd>{selectedTrend.valuationChange > 0 ? '+' : ''}{fmt(selectedTrend.valuationChange)}원</dd>
+                    </div>
+                  )}
                 </dl>
               </div>
             )}
