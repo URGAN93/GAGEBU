@@ -131,6 +131,7 @@ export function rowToAssetEntry(r) {
     id: r.id, categoryId: r.category_id, amount: r.amount, month: r.month, note: r.note || '',
     createdAt: r.created_at, userId: r.user_id || null, isOpeningBalance: r.is_opening_balance === true,
     date: r.entry_date || null, kind: r.entry_kind || null,
+    transferToEntryId: r.transfer_to_entry_id || null,
   }
 }
 

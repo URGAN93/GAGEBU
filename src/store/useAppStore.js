@@ -514,8 +514,23 @@ export const useAppStore = create((set, get) => ({
       console.error(error)
       return { ok: false }
     }
-    set((s) => ({ assetEntries: s.assetEntries.filter((a) => a.id !== id) }))
+    set((s) => ({ assetEntries: s.assetEntries.filter((a) => a.id !== id)
+      .map((a) => a.transferToEntryId === id ? { ...a, transferToEntryId: null } : a) }))
     return { ok: true }
+  },
+  async setAssetTransferLink(fromId, toId, link) {
+    const { error } = await sb.rpc('set_asset_transfer_link', {
+      p_withdrawal_id: fromId, p_deposit_id: toId, p_link: link,
+    })
+    if (error) {
+      get().showToast(error.code === 'P0001' ? error.message : '이체 연결을 저장하지 못했어요. 다시 시도해주세요.')
+      return
+    }
+    set((s) => ({ assetEntries: s.assetEntries.map((entry) => entry.id === fromId ? {
+      ...entry,
+      transferToEntryId: link ? toId : entry.transferToEntryId === toId ? null : entry.transferToEntryId,
+    } : entry) }))
+    get().showToast(link ? '자산 간 이체로 묶었어요.' : '이체 연결을 해제했어요.')
   },
   async deletePayMethod(id) {
     const { error } = await sb.from('pay_methods').delete().eq('id', id)

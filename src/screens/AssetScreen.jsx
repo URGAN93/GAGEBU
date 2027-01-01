@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '../store/useAppStore.js'
 import { fmt, nowMonthKey } from '../lib/calc.js'
-import { assetChangesByMonth, assetEntryDate, assetLedger, isPensionAssetCategory, pensionValuationHistory } from '../lib/assets.js'
+import { assetChangesByMonth, assetEntryDate, assetLedger, assetTransferGroups, isPensionAssetCategory, pensionValuationHistory } from '../lib/assets.js'
 import PinPad from '../components/PinPad.jsx'
 import AssetEntrySheet from '../components/AssetEntrySheet.jsx'
+import AssetTrendDetail from '../components/AssetTrendDetail.jsx'
 import PensionValuationChart from '../components/PensionValuationChart.jsx'
 import { SettingsButton } from '../components/Header.jsx'
 
@@ -18,6 +19,7 @@ export default function AssetScreen() {
   const assetCategories = useAppStore((s) => s.assetCategories)
   const assetEntries = useAppStore((s) => s.assetEntries)
   const deleteAssetEntry = useAppStore((s) => s.deleteAssetEntry)
+  const setAssetTransferLink = useAppStore((s) => s.setAssetTransferLink)
   const showToast = useAppStore((s) => s.showToast)
   const activeCol = useAppStore((s) => s.activeCol)
   const [selectedCategoryId, setSelectedCategoryId] = useState(null)
@@ -26,6 +28,7 @@ export default function AssetScreen() {
   const [entryCategoryId, setEntryCategoryId] = useState(null)
   const [trendMonths, setTrendMonths] = useState(3)
   const [selectedTrendMonth, setSelectedTrendMonth] = useState(null)
+  const [transferBusy, setTransferBusy] = useState(false)
   const [dragOffset, setDragOffset] = useState(0)
   const detailDrag = useRef(null)
   const suppressHandleClick = useRef(false)
@@ -70,6 +73,7 @@ export default function AssetScreen() {
   }, [activeCol])
 
   const ledger = useMemo(() => assetLedger(assetEntries), [assetEntries])
+  const transfers = useMemo(() => assetTransferGroups(ledger), [ledger])
   const totalsByCategory = useMemo(() => {
     const map = {}
     ledger.forEach((e) => {
@@ -86,13 +90,22 @@ export default function AssetScreen() {
   const needsOpeningBalance = selectedIsPension && !openingEntry
 
   const nowKey = nowMonthKey()
-  const monthlyDelta = useMemo(() => assetChangesByMonth(ledger, nowKey, trendMonths),
-    [ledger, nowKey, trendMonths])
+  const monthlyDelta = useMemo(() => assetChangesByMonth(ledger, nowKey, trendMonths, transfers.linkedIds),
+    [ledger, nowKey, trendMonths, transfers])
   const selectedTrend = monthlyDelta.find(({ month }) => month === selectedTrendMonth)
 
   const periodAverage = monthlyDelta.reduce((s, m) => s + m.amount, 0) / trendMonths
   const thisMonthDelta = monthlyDelta[monthlyDelta.length - 1]?.amount || 0
   const maxAbs = Math.max(1, ...monthlyDelta.map((m) => Math.abs(m.amount)))
+
+  async function linkTransfer(fromId, toId, link) {
+    setTransferBusy(true)
+    try {
+      await setAssetTransferLink(fromId, toId, link)
+    } finally {
+      setTransferBusy(false)
+    }
+  }
 
   return (
     <div className="col-asset">
@@ -182,23 +195,10 @@ export default function AssetScreen() {
           </div>
           <div aria-live="polite">
             {selectedTrend && (
-              <div className="asset-trend-detail">
-                <b>{selectedTrend.month.slice(0, 4)}년 {Number(selectedTrend.month.slice(5))}월</b>
-                <dl>
-                  <div className="asset-trend-detail-net">
-                    <dt>자산 순증감</dt>
-                    <dd>{selectedTrend.amount > 0 ? '+' : ''}{fmt(selectedTrend.amount)}원</dd>
-                  </div>
-                  <div><dt>입금 합계 <small>(이체 포함)</small></dt><dd>{fmt(selectedTrend.depositAmount)}원</dd></div>
-                  <div><dt>출금·감액</dt><dd>{fmt(-selectedTrend.withdrawalAmount)}원</dd></div>
-                  {selectedTrend.valuationChange !== 0 && (
-                    <div>
-                      <dt>평가금액 조정</dt>
-                      <dd>{selectedTrend.valuationChange > 0 ? '+' : ''}{fmt(selectedTrend.valuationChange)}원</dd>
-                    </div>
-                  )}
-                </dl>
-              </div>
+              <AssetTrendDetail month={selectedTrend} categories={assetCategories}
+                linked={transfers.linked.filter(({ from }) => from.month === selectedTrend.month)}
+                candidates={transfers.candidates.filter(({ from }) => from.month === selectedTrend.month)}
+                busy={transferBusy} onLink={linkTransfer} />
             )}
           </div>
           {assetEntries.some((entry) => entry.isOpeningBalance) && (

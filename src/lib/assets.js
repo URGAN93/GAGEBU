@@ -1,6 +1,7 @@
 import { addMonths } from './calc.js'
 
 const pensionCategoryIds = ['asset_personal_pension', 'asset_retirement_pension']
+const seoulDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' })
 
 export function isPensionAssetCategory(id) {
   return pensionCategoryIds.some((prefix) => id === prefix || id.startsWith(prefix + '_'))
@@ -63,7 +64,50 @@ export function assetLedger(entries) {
   })
 }
 
-export function assetChangesByMonth(entries, currentMonth, monthCount) {
+function transferDate(entry) {
+  const date = entry.date || (entry.createdAt && seoulDate.format(new Date(entry.createdAt)))
+  return date?.startsWith(`${entry.month}-`) ? date : null
+}
+
+export function assetTransferGroups(entries) {
+  const depositsByDateAndAmount = new Map()
+  const depositsById = new Map()
+  const withdrawals = []
+  const claimedDeposits = new Set(entries.map(({ transferToEntryId }) => transferToEntryId).filter(Boolean))
+  for (const entry of entries) {
+    if (entry.isOpeningBalance || entry.kind === 'valuation' || entry.includedInTrend === false) continue
+    const date = transferDate(entry)
+    if (!date) continue
+    if (entry.amount < 0) withdrawals.push({ entry, date })
+    if (entry.amount > 0) {
+      const key = `${date}/${entry.amount}`
+      const deposits = depositsByDateAndAmount.get(key) || []
+      deposits.push(entry)
+      depositsByDateAndAmount.set(key, deposits)
+      depositsById.set(entry.id, { entry, date })
+    }
+  }
+  const linked = []
+  const linkedIds = new Set()
+  for (const { entry: from, date } of withdrawals) {
+    const deposit = depositsById.get(from.transferToEntryId)
+    if (!deposit || deposit.date !== date || deposit.entry.categoryId === from.categoryId || deposit.entry.amount !== -from.amount) continue
+    linked.push({ from, to: deposit.entry, date, amount: deposit.entry.amount })
+    linkedIds.add(from.id)
+    linkedIds.add(deposit.entry.id)
+  }
+  const candidates = []
+  for (const { entry: from, date } of withdrawals) {
+    if (from.transferToEntryId || linkedIds.has(from.id)) continue
+    for (const to of depositsByDateAndAmount.get(`${date}/${-from.amount}`) || []) {
+      if (claimedDeposits.has(to.id) || to.categoryId === from.categoryId) continue
+      candidates.push({ from, to, date, amount: to.amount })
+    }
+  }
+  return { linked, candidates, linkedIds }
+}
+
+export function assetChangesByMonth(entries, currentMonth, monthCount, linkedIds = assetTransferGroups(entries).linkedIds) {
   const changes = new Map()
   for (let offset = monthCount - 1; offset >= 0; offset--) {
     const month = addMonths(currentMonth, -offset)
@@ -71,7 +115,7 @@ export function assetChangesByMonth(entries, currentMonth, monthCount) {
   }
   for (const entry of entries) {
     const monthly = changes.get(entry.month)
-    if (!monthly || entry.isOpeningBalance || entry.includedInTrend === false) continue
+    if (!monthly || entry.isOpeningBalance || entry.includedInTrend === false || linkedIds.has(entry.id)) continue
     const amount = entry.changeAmount ?? entry.amount
     monthly.amount += amount
     // 기존 예적금과 CMA 입출금은 kind 없이 금액의 부호로 기록한다.

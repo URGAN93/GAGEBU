@@ -171,7 +171,13 @@
   .asset-trend-detail .asset-trend-detail-net{ align-items:baseline; flex-wrap:wrap; margin-bottom:6px; padding-bottom:6px; border-bottom:1px solid var(--line); }
   .asset-trend-detail-net dt{ font-weight:700; color:var(--ink); }
   .asset-trend-detail-net dd{ font-size:18px; }
-  .asset-trend-detail dt small{ font-size:10px; }
+  .asset-transfer-candidates{ margin-top:10px; padding-top:9px; border-top:1px solid var(--line); }
+  .asset-transfer-list{ list-style:none; margin:6px 0 0; padding:0; }
+  .asset-transfer-row{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 0; }
+  .asset-transfer-row + .asset-transfer-row{ border-top:1px solid var(--line); }
+  .asset-transfer-row small{ display:block; margin-top:2px; font-size:11px; color:var(--ink-soft); }
+  .asset-transfer-row button{ flex-shrink:0; min-height:38px; padding:5px 9px; border:1px solid var(--line); border-radius:8px; background:var(--paper-dim); color:var(--ink); font:600 11px Pretendard,sans-serif; cursor:pointer; }
+  .asset-transfer-row button:disabled{ opacity:.6; cursor:default; }
   .asset-trend-note{ margin:8px 0 0; color:var(--ink-soft); font-size:11px; line-height:1.5; }
   .asset-entry-modes{ display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-bottom:15px; padding:4px; border-radius:10px; background:var(--paper-dim); }
   .asset-entry-modes button{ min-height:42px; padding:8px 6px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--ink-soft); font:700 13px 'Pretendard',sans-serif; cursor:pointer; }
