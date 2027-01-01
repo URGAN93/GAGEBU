@@ -66,12 +66,16 @@ export function assetLedger(entries) {
 export function assetChangesByMonth(entries, currentMonth, monthCount) {
   const changes = new Map()
   for (let offset = monthCount - 1; offset >= 0; offset--) {
-    changes.set(addMonths(currentMonth, -offset), 0)
+    const month = addMonths(currentMonth, -offset)
+    changes.set(month, { month, amount: 0, depositAmount: 0 })
   }
   for (const entry of entries) {
-    if (!entry.isOpeningBalance && entry.includedInTrend !== false && changes.has(entry.month)) {
-      changes.set(entry.month, changes.get(entry.month) + (entry.changeAmount ?? entry.amount))
-    }
+    const monthly = changes.get(entry.month)
+    if (!monthly || entry.isOpeningBalance || entry.includedInTrend === false) continue
+    const amount = entry.changeAmount ?? entry.amount
+    monthly.amount += amount
+    // 기존 예적금과 CMA 입금은 kind 없이 금액의 부호로 기록한다.
+    if (entry.kind !== 'valuation' && amount > 0) monthly.depositAmount += amount
   }
-  return Array.from(changes, ([month, amount]) => ({ month, amount }))
+  return [...changes.values()]
 }

@@ -25,6 +25,7 @@ export default function AssetScreen() {
   const [pinOpen, setPinOpen] = useState(false)
   const [entryCategoryId, setEntryCategoryId] = useState(null)
   const [trendMonths, setTrendMonths] = useState(3)
+  const [selectedTrendMonth, setSelectedTrendMonth] = useState(null)
   const [dragOffset, setDragOffset] = useState(0)
   const detailDrag = useRef(null)
   const suppressHandleClick = useRef(false)
@@ -87,6 +88,7 @@ export default function AssetScreen() {
   const nowKey = nowMonthKey()
   const monthlyDelta = useMemo(() => assetChangesByMonth(ledger, nowKey, trendMonths),
     [ledger, nowKey, trendMonths])
+  const selectedTrend = monthlyDelta.find(({ month }) => month === selectedTrendMonth)
 
   const periodAverage = monthlyDelta.reduce((s, m) => s + m.amount, 0) / trendMonths
   const thisMonthDelta = monthlyDelta[monthlyDelta.length - 1]?.amount || 0
@@ -96,7 +98,7 @@ export default function AssetScreen() {
     <div className="col-asset">
       <SettingsButton />
       <div id="assetBlurContainer" className={!unlocked ? 'hidden-state' : ''} style={{ position: 'relative' }} onClick={!unlocked ? () => setPinOpen(true) : undefined}>
-      <div id="assetBlurWrap" className={`asset-overview${!unlocked ? ' blur-hidden' : ''}`}>
+      <div id="assetBlurWrap" className={`asset-overview${!unlocked ? ' blur-hidden' : ''}`} inert={!unlocked}>
         <div className="asset-total-eyebrow">총 자산</div>
         <div className="asset-total-amt">{fmt(totalAssets)}원</div>
 
@@ -159,21 +161,35 @@ export default function AssetScreen() {
               </b>
             </div>
           </div>
-          <div className="asset-chart">
+          <div className={`asset-chart${trendMonths === 12 ? ' asset-chart-year' : ''}`}>
             {monthlyDelta.map((m) => {
               const pct = Math.max(2, (Math.abs(m.amount) / maxAbs) * 100)
               return (
-                <div key={m.month} className="asset-chart-col">
-                  <div className="asset-chart-half asset-chart-half-top">
-                    {m.amount > 0 && <div className="asset-chart-bar" style={{ height: pct + '%', background: 'var(--ok)' }} />}
-                  </div>
-                  <div className="asset-chart-half asset-chart-half-bottom">
-                    {m.amount < 0 && <div className="asset-chart-bar" style={{ height: pct + '%', background: 'var(--over)' }} />}
-                  </div>
-                  <div className="asset-chart-label">{m.month.slice(5)}월</div>
-                </div>
+                <button key={m.month} type="button" className="asset-chart-col"
+                  aria-label={`${m.month.slice(0, 4)}년 ${Number(m.month.slice(5))}월`}
+                  aria-pressed={selectedTrend?.month === m.month}
+                  onClick={() => setSelectedTrendMonth(m.month)}>
+                  <span className="asset-chart-half asset-chart-half-top" aria-hidden="true">
+                    {m.amount > 0 && <span className="asset-chart-bar" style={{ height: pct + '%', background: 'var(--ok)' }} />}
+                  </span>
+                  <span className="asset-chart-half asset-chart-half-bottom" aria-hidden="true">
+                    {m.amount < 0 && <span className="asset-chart-bar" style={{ height: pct + '%', background: 'var(--over)' }} />}
+                  </span>
+                  <span className="asset-chart-label">{Number(m.month.slice(5))}월</span>
+                </button>
               )
             })}
+          </div>
+          <div aria-live="polite">
+            {selectedTrend && (
+              <div className="asset-trend-detail">
+                <b>{selectedTrend.month.slice(0, 4)}년 {Number(selectedTrend.month.slice(5))}월</b>
+                <dl>
+                  <div><dt>입금 합계</dt><dd>{fmt(selectedTrend.depositAmount)}원</dd></div>
+                  <div><dt>자산 변동</dt><dd>{selectedTrend.amount > 0 ? '+' : ''}{fmt(selectedTrend.amount)}원</dd></div>
+                </dl>
+              </div>
+            )}
           </div>
           {assetEntries.some((entry) => entry.isOpeningBalance) && (
             <p className="asset-trend-note">시작 잔액은 제외하고 월별 변동만 보여요.</p>
